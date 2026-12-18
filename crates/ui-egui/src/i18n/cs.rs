@@ -1,7 +1,7 @@
 //! Original Czech interface translations, written from the meaning of the English source
 //! labels using common Czech desktop-publishing and typography vocabulary (clean-room: no other
 //! product's localization was used). Phrases shared with the MIT OR Apache-2.0 Czech catalogs of
-//! the ArtCraft siblings (VectorCraft, PhotoCraft) are kept identical; see ASSETS.md for sources.
+//! the Snipe siblings (VectorCraft, PhotoCraft) are kept identical; see ASSETS.md for sources.
 pub(super) const TABLE: &[(&str, &str)] = &[
     ("Fewer Options", "Méně možností"),
     ("Tab Character", "Znak tabulátoru"),
@@ -596,8 +596,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Sample Color (Eyedropper)", "Vzorkovat barvu (kapátko)"),
     ("Apply Condition", "Použít podmínku"),
     ("Apply Parent to Pages…", "Použít vzor na stránky…"),
-    ("ArtCraft App Page…", "Stránka aplikace ArtCraft…"),
-    ("ArtCraft Website…", "Web ArtCraft…"),
+    ("SnipeDesign App Page…", "Stránka aplikace Snipe…"),
+    ("Snipe Website…", "Web Snipe…"),
     ("Attributes", "Atributy"),
     ("Bevel and Emboss", "Úkos a reliéf"),
     ("Buttons", "Tlačítka"),
@@ -728,7 +728,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Convert Variable to Text", "Převést proměnnou na text"),
     ("Inspect Document", "Prozkoumat dokument"),
     ("Interface Color Theme", "Barevný motiv rozhraní"),
-    ("Join the ArtCraft Discord…", "Připojit se k Discordu ArtCraft…"),
+    ("Join the Snipe Discord…", "Připojit se k Discordu Snipe…"),
     ("Last Object Below", "Poslední objekt pod"),
     ("Library Contents", "Obsah knihovny"),
     ("Library Items", "Položky knihovny"),
@@ -1057,11 +1057,11 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Hyphens and Dashes", "Spojovníky a pomlčky"),
     ("Interactive", "Interaktivní"),
     ("Invert", "Invertovat"),
-    ("Join the ArtCraft community", "Připojte se ke komunitě ArtCraft"),
+    ("Join the Snipe community", "Připojte se ke komunitě Snipe"),
     ("Keyboard Increments", "Kroky klávesnice"),
     ("Liquid guides", "Pružná vodítka"),
     ("Markers", "Značky"),
-    ("More ArtCraft apps", "Další aplikace ArtCraft"),
+    ("More Snipe apps", "Další aplikace Snipe"),
     ("Nested Line Styles", "Vnořené styly řádků"),
     ("Nested Styles", "Vnořené styly"),
     ("No articles: exports follow page order.", "Žádné články: export sleduje pořadí stránek."),
@@ -1093,7 +1093,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Page Numbering", "Číslování stránek"),
     ("Page layout for print and screen — fast, open and scriptable.", "Sazba stránek pro tisk i obrazovku — rychlá, otevřená a skriptovatelná."),
     ("Page · PPI", "Stránka · PPI"),
-    ("Part of the ArtCraft suite of open creative tools.", "Součást ArtCraft, sady otevřených kreativních nástrojů."),
+    ("Part of the Snipe suite of open creative tools.", "Součást Snipe, sady otevřených kreativních nástrojů."),
     ("Pasteboard Options", "Možnosti montážní plochy"),
     ("Paths", "Cesty"),
     ("Place the insertion point in a table, or create one.", "Umístěte textový kurzor do tabulky nebo nějakou vytvořte."),
@@ -1740,8 +1740,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     // special characters, colour profiles and other labels the code passes to `tr`.
     ("Anchored Object Options", "Možnosti ukotveného objektu"),
     ("Apply Parent to Pages", "Použít vzor na stránky"),
-    ("ArtCraft App Page", "Stránka aplikace ArtCraft"),
-    ("ArtCraft Website", "Web ArtCraft"),
+    ("SnipeDesign App Page", "Stránka aplikace Snipe"),
+    ("Snipe Website", "Web Snipe"),
     ("Check Spelling", "Zkontrolovat pravopis"),
     ("Corner Options", "Možnosti rohů"),
     ("Create Guides", "Vytvořit vodítka"),
@@ -1769,7 +1769,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Insert Cross-Reference", "Vložit křížový odkaz"),
     ("Insert Math Expression", "Vložit matematický výraz"),
     ("Insert Pages", "Vložit stránky"),
-    ("Join the ArtCraft Discord", "Připojit se k Discordu ArtCraft"),
+    ("Join the Snipe Discord", "Připojit se k Discordu Snipe"),
     ("Load DTD", "Načíst DTD"),
     ("Load Swatches", "Načíst vzorník"),
     ("Margins and Columns", "Okraje a sloupce"),

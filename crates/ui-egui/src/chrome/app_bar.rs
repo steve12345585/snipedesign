@@ -360,7 +360,7 @@ mod framework {
                     }
                 },
                 |ui, _| {
-                    // Always one click away: the ArtCraft community Discord.
+                    // Always one click away: the Snipe community Discord.
                     if crate::about::discord_framework(ui, "Discord".to_owned(), "app_bar_discord") {
                         asks.borrow_mut().push(Ask::Run("help.discord", json!({})));
                     }

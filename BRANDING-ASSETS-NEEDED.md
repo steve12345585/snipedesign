@@ -14,7 +14,7 @@ upstream-side decision.
 - `assets/app-icon/README.md` + `LICENSE.txt` rewritten; `ASSETS.md` rows updated for the new
   files (`cargo xtask assets` gate).
 - About splash + start screen paint the raster `snipe-mark.png` instead of the code-drawn
-  ArtCraft glyph (`crates/ui-egui/src/about.rs::paint_mark_in`).
+  Snipe glyph (`crates/ui-egui/src/about.rs::paint_mark_in`).
 - File format: writes `.snipedesign`, reads `.snipedesign` and `.designcraft`
   (`craft_designcraft_format::{EXTENSION, LEGACY_EXTENSION}`; `craft-file-formats` maps both
   extensions to `Format::DesignCraft`).

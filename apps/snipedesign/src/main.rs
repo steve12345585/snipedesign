@@ -274,7 +274,7 @@ fn services() -> Services {
 }
 
 /// The window's agents link: the person's consent (Let AI agents use this window; with the `AI-MCP` flag the
-/// ArtCraft Launcher's switch), the agent settings saved in the settings folder (where `snipedesign-cli mcp` reads them) and the folders agent requests run in.
+/// Snipe Hub's switch), the agent settings saved in the settings folder (where `snipedesign-cli mcp` reads them) and the folders agent requests run in.
 fn agents(ctx: &egui::Context, control_port: Option<u16>) -> snipedesign_ui_egui::agents::Agents {
     use snipedesign_mcp::agents as cli;
     let dir = profile::config_dir();
@@ -664,7 +664,7 @@ fn main() -> std::process::ExitCode {
                 app.install_native_framework(&cc.egui_ctx, cc);
                 if nightly {
                     // Installed and updated by the Launcher: never check the stable feed from here.
-                    app.set_updates_managed(Some("ArtCraft Launcher"));
+                    app.set_updates_managed(Some("Snipe Hub"));
                 } else {
                     app.set_startup_update_check(true);
                 }
@@ -695,7 +695,7 @@ fn main() -> std::process::ExitCode {
                     app = app.with_control(rx);
                 }
                 // Agents in the open window: while the person lets agents in (Preferences › AI
-                // Agents › Let AI agents use this window; with the `AI-MCP` flag, the ArtCraft Launcher's
+                // Agents › Let AI agents use this window; with the `AI-MCP` flag, the Snipe Hub's
                 // switch), the window serves agents and publishes where. Not in a Nightly session,
                 // which the launcher doesn't list. With `--control` the launch
                 // options manage the connection for the whole run instead.

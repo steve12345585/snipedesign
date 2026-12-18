@@ -209,7 +209,7 @@ mod framework {
                         asks.push(Ask::Run("file.newSample", json!({})));
                     }
                 });
-                GroupBox::new(tr("Join the ArtCraft community"), None).id_salt("start_community").show(ui, |ui, _| {
+                GroupBox::new(tr("Join the Snipe community"), None).id_salt("start_community").show(ui, |ui, _| {
                     Row::new().id_salt("start_community_row").fill_width().show(ui, |ui, _| {
                         Picture::painter("", ThumbAspect::SQUARE, move |cx, rect| {
                             crate::about::paint_mark_in(cx.painter.ctx(), &cx.painter, rect, crate::about::BRAND);

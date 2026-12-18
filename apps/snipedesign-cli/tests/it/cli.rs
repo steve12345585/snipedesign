@@ -461,7 +461,7 @@ fn raster_export_preserves_an_existing_reader_and_private_symlink_target() {
 /// cleanly, its stderr, and the stdout lines after `initialize`, one per call.
 fn mcp_session(args: &[&str], calls: &[(&str, serde_json::Value)]) -> (bool, String, Vec<serde_json::Value>) {
     // No settings folder: plain `mcp` can't look for the open window on this machine's SnipeDesign,
-    // whatever the ArtCraft Launcher's switch says here, and works headless as these tests expect.
+    // whatever the Snipe Hub's switch says here, and works headless as these tests expect.
     mcp_session_with(&[("SNIPEDESIGN_CONFIG_DIR", "")], args, calls)
 }
 
@@ -522,7 +522,7 @@ fn without_verbatim_prefix_keeps_a_share_a_share() {
 }
 
 /// Plain `mcp` without both automation roots refuses to start whatever lets agents use the window
-/// (rule 18): the ArtCraft Launcher's switch off or on (the suite's `AI-MCP` flag and the
+/// (rule 18): the Snipe Hub's switch off or on (the suite's `AI-MCP` flag and the
 /// launcher's list naming `snipedesign`), or, without the flag, Let AI agents use this window
 /// (`connectAgents`). With both roots, and SnipeDesign closed and set to work headless, it serves a
 /// session kept to them.

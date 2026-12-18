@@ -2,7 +2,7 @@
 //! or a portable install's data folder. The desktop app keeps its preferences there, and
 //! `snipedesign-cli mcp` reads the agent settings and the open window's connection file from the
 //! same folder, so both must agree on it. A Nightly profile replaces the folder in the desktop app
-//! (`craft-nightly`); the ArtCraft Launcher doesn't list Nightly for agents.
+//! (`craft-nightly`); the Snipe Hub doesn't list Nightly for agents.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

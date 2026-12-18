@@ -1,7 +1,7 @@
-//! Agents in the open window: SnipeDesign's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: SnipeDesign's side of the Snipe Hub's switch.
 //!
 //! While the person lets agents use SnipeDesign (Preferences › AI Agents › Let AI agents use this window; with
-//! the suite's `AI-MCP` flag, the ArtCraft Launcher's *Settings › AI agents* switch instead), the
+//! the suite's `AI-MCP` flag, the Snipe Hub's *Settings › AI agents* switch instead), the
 //! desktop app serves agents on loopback and publishes where in its settings folder
 //! (`craft_automation::agents::AgentLink`). Plain `snipedesign-cli mcp` reads that file
 //! before every tool call ([`live`], over the shared `craft_control::agents::Live`), so an MCP
@@ -27,9 +27,9 @@ use serde_json::{Value, json};
 use crate::backend::{Backend, Remote};
 use crate::headless::Headless;
 
-/// The id the ArtCraft Launcher's app list names SnipeDesign by (its catalog id).
+/// The id the Snipe Hub's app list names SnipeDesign by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "snipedesign";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeDesign`).
+/// The app's name in messages and its default agent folder (`Documents/Snipe/Agents/SnipeDesign`).
 pub const APP_NAME: &str = "SnipeDesign";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "snipedesign";

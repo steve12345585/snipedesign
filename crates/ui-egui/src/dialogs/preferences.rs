@@ -66,7 +66,7 @@ const APP_SECTIONS: &[(&str, &str)] = &[
 ];
 
 /// The AI Agents section: the shared Agents page of the Craft apps, listed while this window takes agents. Without the
-/// suite's `AI-MCP` flag it shows Let AI agents use this window, Allow Agent Control and Control Port; with it the launcher's rows (the ArtCraft
+/// suite's `AI-MCP` flag it shows Let AI agents use this window, Allow Agent Control and Control Port; with it the launcher's rows (the Snipe
 /// Launcher's switch decides; the page has no switch of its own).
 const AGENTS_SECTION: (&str, &str) = ("agents", "AI Agents");
 

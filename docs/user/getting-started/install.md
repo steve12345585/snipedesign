@@ -1,6 +1,6 @@
 ---
 title: Install SnipeDesign
-description: Download SnipeDesign 0.7.1 for Windows 11, macOS or Linux, or install it from ArtCraft Launcher.
+description: Download SnipeDesign 0.7.1 for Windows 11, macOS or Linux, or install it from Snipe Hub.
 order: 20
 verified: 0.7.1
 ---
@@ -37,9 +37,9 @@ Pick one file from the release. Replace `x86_64` with `aarch64` on ARM.
 
 For RISC-V there is a `.deb`, an `.rpm` and a tarball, named with `riscv64` in place of `x86_64`. There is no AppImage or Flatpak for RISC-V. The RISC-V build needs glibc 2.39 or newer (Ubuntu 24.04 or newer). A FreeBSD build (`snipedesign-<version>-freebsd-x86_64.tar.gz`) is on the release page too.
 
-## Install with ArtCraft Launcher
+## Install with Snipe Hub
 
-ArtCraft Launcher lists SnipeDesign and can install and update it for you. See [ArtCraft Launcher](https://snipebrowser.com/docs/craft-launcher) for how it works.
+Snipe Hub lists SnipeDesign and can install and update it for you. See [Snipe Hub](https://snipebrowser.com/docs/craft-launcher) for how it works.
 
 ## First run
 

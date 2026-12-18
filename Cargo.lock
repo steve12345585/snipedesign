@@ -6757,7 +6757,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "arboard",
  "craft-control",
@@ -6785,7 +6785,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-cli"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-control",
  "craft-file-formats",
@@ -6805,7 +6805,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-color"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-cms",
  "kurbo",
@@ -6818,7 +6818,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-compose"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "fancy-regex",
  "hypher",
@@ -6839,7 +6839,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-doc"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "proptest",
@@ -6852,7 +6852,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-engine"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "caseless",
  "craft-atomic",
@@ -6897,7 +6897,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-epub"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-epub",
  "craft-mime",
@@ -6908,7 +6908,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-fonts"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "core-text",
  "harfrust 0.13.3",
@@ -6921,7 +6921,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-format"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-designcraft-format",
  "serde_json",
@@ -6931,7 +6931,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-geom"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "flo_curves",
  "kurbo",
@@ -6944,7 +6944,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-idml"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-file-formats",
  "craft-idml",
@@ -6962,7 +6962,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-images"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-cms",
  "craft-eps",
@@ -6984,7 +6984,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-mcp"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-automation",
  "craft-control",
@@ -7001,7 +7001,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-pdf"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "craft-cms",
@@ -7028,7 +7028,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-pptx"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "chrono",
  "craft-image-codecs",
@@ -7049,7 +7049,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-render"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "bytemuck",
  "craft-image-codecs",
@@ -7070,7 +7070,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-textimport"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-docx",
  "craft-file-formats",
@@ -7084,7 +7084,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-tools"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -7096,7 +7096,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-ui-egui"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "craft-automation",
  "craft-behavior",
@@ -7145,7 +7145,7 @@ dependencies = [
 
 [[package]]
 name = "snipedesign-web"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "eframe",
  "egui",
@@ -9057,7 +9057,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "serde_json",
 ]

@@ -1,5 +1,5 @@
 //! Help › About SnipeDesign: tabs About · Contributors · Models. About is the splash with the
-//! Snipe mark, version, and community links (Discord first and largest), plus the other ArtCraft
+//! Snipe mark, version, and community links (Discord first and largest), plus the other Snipe
 //! apps; Contributors and Models are the compiled-in credits (`crate::credits`).
 
 use snipedesign_engine::links;
@@ -16,7 +16,7 @@ pub const DISCORD: Color32 = Color32::from_rgb(0x58, 0x65, 0xf2);
 /// The Snipe mark raster (About splash and start screen), from `docs/brand/snipe-mark.png`.
 static MARK_PNG: &[u8] = include_bytes!("../../../docs/brand/snipe-mark.png");
 
-/// The other ArtCraft apps (app-page slug, name, what it is) — same list as the README.
+/// The other Snipe apps (app-page slug, name, what it is) — same list as the README.
 pub const SIBLINGS: &[(&str, &str, &str)] = &[
     ("photocraft", "PhotoCraft", "image editing"),
     ("vectorcraft", "VectorCraft", "vector illustration"),
@@ -193,8 +193,8 @@ mod framework {
             Text::new(format!("nightly-v1 · {short}")).role(TypeRole::Caption).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
         }
         Text::new(tr("Page layout for print and screen — fast, open and scriptable.")).sizing(Sizing::FillWidth).show(ui);
-        Text::new(tr("Part of the ArtCraft suite of open creative tools.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
-        if discord_button(ui, tr("Join the ArtCraft Discord"), "about_discord") {
+        Text::new(tr("Part of the Snipe suite of open creative tools.")).shade(Shade::Muted).sizing(Sizing::FillWidth).show(ui);
+        if discord_button(ui, tr("Join the Snipe Discord"), "about_discord") {
             *open = Some("discord");
         }
         Text::new(tr("discord.gg/vs3eh5YhX — help, feedback and show-and-tell"))
@@ -203,7 +203,7 @@ mod framework {
             .sizing(Sizing::FillWidth)
             .show(ui);
         Row::new().id_salt("about_links").wrap(true).show(ui, |ui, _| {
-            for (text, key) in [("SnipeDesign page", "appPage"), ("GitHub", "github"), ("snipebrowser.com", "website"), ("Report an issue", "issues")]
+            for (text, key) in [("SnipeDesign page", "appPage"), ("GitHub", "github"), ("snipebrowser.com", "website"), ("Support Forums", "forum"), ("Report an issue", "issues")]
             {
                 if Link::new(tr(text)).url(links::get(key).unwrap_or_default().to_string()).id_salt(key).show(ui).clicked() {
                     *open = Some(key);
@@ -211,7 +211,7 @@ mod framework {
             }
         });
         Divider::horizontal().show(ui);
-        Text::new(tr("More ArtCraft apps")).role(TypeRole::BodyStrong).sizing(Sizing::FillWidth).show(ui);
+        Text::new(tr("More Snipe apps")).role(TypeRole::BodyStrong).sizing(Sizing::FillWidth).show(ui);
         Row::new().id_salt("about_siblings").wrap(true).show(ui, |ui, _| {
             for (slug, name, what) in SIBLINGS {
                 let url = format!("{}/apps/{slug}", links::WEBSITE);

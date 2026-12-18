@@ -1,7 +1,7 @@
 //! SnipeDesign's `craft-nightly` isolation specification.
 //!
 //! Nightly builds self-isolate into `craft_nightly::canonical_profile_root("snipedesign")` on
-//! direct launch and also accept ArtCraft Launcher's `--launch-profile nightly-v1 --profile-root`
+//! direct launch and also accept Snipe Hub's `--launch-profile nightly-v1 --profile-root`
 //! arguments, fenced away from stable settings, installs, and portable layouts.
 
 use std::ffi::OsString;
@@ -38,11 +38,11 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>) -> Vec<Pat
     {
         let mut roots = Vec::new();
         if let Some(local) = abs_env(&env, "LOCALAPPDATA") {
-            roots.push(local.join("Programs").join("ArtCraft").join("SnipeDesign"));
+            roots.push(local.join("Programs").join("Snipe").join("SnipeDesign"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = abs_env(&env, key) {
-                roots.push(base.join("ArtCraft").join("SnipeDesign"));
+                roots.push(base.join("Snipe").join("SnipeDesign"));
             }
         }
         roots

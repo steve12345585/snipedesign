@@ -31,5 +31,5 @@ jobs:
     with:
       app-name: snipedesign
       app-dir: SnipeDesign
-      install-relative-path: Programs/ArtCraft/SnipeDesign
+      install-relative-path: Programs/Snipe/SnipeDesign
       install-scope: perUser

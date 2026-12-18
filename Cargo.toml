@@ -4,7 +4,7 @@ members = ["crates/*", "apps/*", "xtask"]
 default-members = ["crates/*", "apps/snipedesign", "apps/snipedesign-cli", "xtask"]
 
 [workspace.package]
-version = "0.22.2"
+version = "0.22.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
@@ -131,7 +131,7 @@ craft-window-sdk = { package = "craft-window", git = "https://github.com/steve12
 # Shared frontend components; keep this dependency above the engine boundary.
 # The craft UI framework umbrella (contract, widgets, panels, patterns, shell).
 craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
-# Agents in the open window through the ArtCraft Launcher's switch: the link host and the Agents
+# Agents in the open window through the Snipe Hub's switch: the link host and the Agents
 # page (`craft-automation`), and the CLI's live client and agent settings (`craft-control`).
 craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }
 craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48" }

@@ -1,12 +1,12 @@
 //! Agents in the open window: Preferences › AI Agents › Let AI agents use this window lets agents
-//! into this window; with the suite's `AI-MCP` flag, the ArtCraft Launcher's switch decides instead.
+//! into this window; with the suite's `AI-MCP` flag, the Snipe Hub's switch decides instead.
 //!
 //! The switch, the control server, its token and the connection file `snipedesign-cli mcp` finds
 //! the window by are the framework's (`craft_automation::agents::AgentSwitch` and `AgentLink`).
 //! SnipeDesign supplies its agent settings (saved by the desktop app, `app.agentSettings`), runs
 //! the requests that arrive through its own control methods ([`crate::control::handle`]), and
 //! keeps them inside the agent folders: the folders set on the Agents page of Preferences, or
-//! `Documents/ArtCraft/Agents/SnipeDesign` for an empty one ([`AgentScope`], made by the desktop
+//! `Documents/Snipe/Agents/SnipeDesign` for an empty one ([`AgentScope`], made by the desktop
 //! app with the same folder checks a headless agent session runs under).
 
 use std::path::PathBuf;

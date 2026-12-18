@@ -18,16 +18,16 @@ cargo install --path apps/snipedesign-cli --locked     # copies snipedesign-cli 
 ### In the open SnipeDesign window
 
 1. In SnipeDesign, open *Preferences › AI Agents* and turn on **Let AI agents use this window** (it is off until you turn
-   it on). With the suite's AI-MCP flag on, that page doesn't show the setting: the ArtCraft Launcher's
+   it on). With the suite's AI-MCP flag on, that page doesn't show the setting: the Snipe Hub's
    *Settings › AI agents* switch lets agents in instead, so turn it on there for SnipeDesign. The window then listens on loopback behind a token only you can read, and publishes where in its
    settings folder (`agent-connection.json`, with the token in `agent-control.token` beside it). Turning it off,
    or closing the window, stops it and removes the file. **Allow Agent Control** on the same page (on by default) must stay on; off keeps agents out. **Control Port** picks the port (0: any free port).
 2. Register `snipedesign-cli mcp` by the absolute path of the installed binary, with `--automation-read-root` and
    `--automation-write-root` set to a folder that holds the window's agent folders (by default
-   `Documents/ArtCraft/Agents/SnipeDesign`, or a folder above it):
+   `Documents/Snipe/Agents/SnipeDesign`, or a folder above it):
 
 ```sh
-claude mcp add snipedesign -- /absolute/install/root/bin/snipedesign-cli mcp --automation-read-root ~/Documents/ArtCraft/Agents/SnipeDesign --automation-write-root ~/Documents/ArtCraft/Agents/SnipeDesign
+claude mcp add snipedesign -- /absolute/install/root/bin/snipedesign-cli mcp --automation-read-root ~/Documents/Snipe/Agents/SnipeDesign --automation-write-root ~/Documents/Snipe/Agents/SnipeDesign
 ```
 
 ```json
@@ -36,8 +36,8 @@ claude mcp add snipedesign -- /absolute/install/root/bin/snipedesign-cli mcp --a
     "snipedesign": {
       "command": "/absolute/install/root/bin/snipedesign-cli",
       "args": ["mcp",
-               "--automation-read-root", "/home/you/Documents/ArtCraft/Agents/SnipeDesign",
-               "--automation-write-root", "/home/you/Documents/ArtCraft/Agents/SnipeDesign"]
+               "--automation-read-root", "/home/you/Documents/Snipe/Agents/SnipeDesign",
+               "--automation-write-root", "/home/you/Documents/Snipe/Agents/SnipeDesign"]
     }
   }
 }
@@ -51,7 +51,7 @@ and says so on stderr.
 Before every tool call the server reads `agent-connection.json` and works in the open window, so what the agent
 does shows up live; it signs in with a challenge handshake, so the token never crosses the wire, and a file a
 crashed window left behind is ignored. Agents in the window open and save files only inside the agent folders,
-by default `Documents/ArtCraft/Agents/SnipeDesign` (the `agent_folders` tool says which), and can't change the agent settings
+by default `Documents/Snipe/Agents/SnipeDesign` (the `agent_folders` tool says which), and can't change the agent settings
 themselves. With SnipeDesign closed, the server does what *When SnipeDesign Is Closed* in *Preferences › AI Agents*
 says (shown with the AI-MCP flag; by default it starts SnipeDesign, when the app is installed beside the CLI, and waits
 for it): start it, work headless in those folders, or answer with an error. `--when-closed launch|headless|error`
@@ -62,7 +62,7 @@ later doesn't move it, so restart the MCP server (reconnect it in your client) t
 that channel for the whole run instead and takes no agents this way, and a SnipeDesign Nightly window doesn't take agents.
 
 Without both roots, `snipedesign-cli mcp` refuses to start and asks for both flags, whatever *Preferences › AI Agents*
-or the ArtCraft Launcher's switch says. If agents are shut out during a session, its calls answer with an error
+or the Snipe Hub's switch says. If agents are shut out during a session, its calls answer with an error
 instead of working in a session without folders.
 
 ### In the open window, by its agent port
@@ -159,13 +159,13 @@ The release packages ship `snipedesign-cli` alongside the desktop app, so no bui
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\SnipeDesign\snipedesign-cli.exe` by default (`C:\Program Files\ArtCraft\SnipeDesign\snipedesign-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\Snipe\SnipeDesign\snipedesign-cli.exe` by default (`C:\Program Files\Snipe\SnipeDesign\snipedesign-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
 | Linux (deb, rpm) | `/usr/bin/snipedesign-cli` |
 | macOS (DMG) | `/Applications/SnipeDesign.app/Contents/MacOS/snipedesign-cli` after installing the app; the separate CLI ZIP is also available |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add snipedesign -- "$env:LOCALAPPDATA\Programs\ArtCraft\SnipeDesign\snipedesign-cli.exe" mcp --headless --automation-read-root DIR --automation-write-root DIR
+claude mcp add snipedesign -- "$env:LOCALAPPDATA\Programs\Snipe\SnipeDesign\snipedesign-cli.exe" mcp --headless --automation-read-root DIR --automation-write-root DIR
 # macOS, app installed in Applications
 claude mcp add snipedesign -- "/Applications/SnipeDesign.app/Contents/MacOS/snipedesign-cli" mcp --headless --automation-read-root DIR --automation-write-root DIR
 # Linux, or the separate CLI unzipped onto PATH
@@ -411,4 +411,4 @@ key        {"key": "Escape"}
 
 ## Community links
 
-`app.links` returns the ArtCraft Discord (https://discord.gg/vs3eh5YhX), the website (https://snipebrowser.com), SnipeDesign's app page (https://snipebrowser.com), its GitHub repository (https://github.com/steve12345585/snipedesign) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.
+`app.links` returns the Snipe Discord (https://discord.gg/vs3eh5YhX), the website (https://snipebrowser.com), SnipeDesign's app page (https://snipebrowser.com), its GitHub repository (https://github.com/steve12345585/snipedesign) and the issue tracker. In the running app, the UI commands `help.discord`, `help.appPage`, `help.github`, `help.issues`, `help.website`, `help.app {app}` open them in the browser and `help.about {tab?}` shows the About window (tabs `about`, `contributors`, `models`). The server's `serverInfo.websiteUrl` is the app page.

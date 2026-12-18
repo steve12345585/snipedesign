@@ -96,7 +96,7 @@ fn tool(name: &str, title: &str, desc: &str, schema: Value, read_only: bool) -> 
 }
 
 const APP_ONLY: &str =
-    " Needs the open SnipeDesign window (plain `snipedesign-cli mcp` while the ArtCraft Launcher's AI agents switch lets agents in).";
+    " Needs the open SnipeDesign window (plain `snipedesign-cli mcp` while the Snipe Hub's AI agents switch lets agents in).";
 
 /// All tools, in `tools/list` order.
 pub fn tool_definitions() -> Vec<Value> {

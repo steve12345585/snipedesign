@@ -26,13 +26,13 @@ line and are closed. Clients that get an error reply should reconnect. The port 
 so only enable it while you use it. Transport: `apps/snipedesign/src/control_server.rs`.
 
 **The agents channel.** While agents may use SnipeDesign (*Preferences › AI Agents › Let AI agents use this window*;
-with the suite's AI-MCP flag, the ArtCraft Launcher's switch instead), the window also serves the same methods on a
+with the suite's AI-MCP flag, the Snipe Hub's switch instead), the window also serves the same methods on a
 second loopback port, for agents (plain `snipedesign-cli mcp`, [mcp.md](mcp.md#in-the-open-snipedesign-window)).
 That port is the shared Craft server (`craft_automation::agents::AgentLink`): each connection must sign in first
 with the challenge handshake (`auth.challenge {clientNonce}` answered with `{serverNonce, serverProof}`, then
 `auth {proof}`) against the token in `agent-control.token` in the settings folder; `agent-connection.json` beside it
 names the port and the app's process id. A request line there is at most 1 MiB and a reply at most 8 MiB. Every
-request on it runs inside the agent folders (by default `Documents/ArtCraft/Agents/SnipeDesign`): a file it reads or
+request on it runs inside the agent folders (by default `Documents/Snipe/Agents/SnipeDesign`): a file it reads or
 writes elsewhere is refused (fixed paths that are not agent input, such as the installed fonts `file.package` copies,
 are not checked; the package it writes is), as is input it queues that would, and it can't change the agent settings
 (`app.agentSettings`, Preferences). A window started with `--control` doesn't open the agents channel.

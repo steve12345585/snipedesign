@@ -28,11 +28,11 @@ impl Default for Headless {
 }
 
 /// Hint appended to errors for methods that need a window.
-pub(crate) const NEEDS_APP: &str = "it needs the open SnipeDesign window: open SnipeDesign and turn on the ArtCraft \
+pub(crate) const NEEDS_APP: &str = "it needs the open SnipeDesign window: open SnipeDesign and turn on the Snipe \
 Launcher's Settings › AI agents switch, then run plain `snipedesign-cli mcp`";
 
 /// The same for plain `mcp`'s headless session, which looked for the window and found none.
-pub(crate) const NO_WINDOW: &str = "this session has no SnipeDesign window: open SnipeDesign and turn on the ArtCraft \
+pub(crate) const NO_WINDOW: &str = "this session has no SnipeDesign window: open SnipeDesign and turn on the Snipe \
 Launcher's Settings › AI agents switch, or start `snipedesign-cli mcp --when-closed launch`";
 
 const VIEW: ViewInfo = ViewInfo::at_zoom(1.0);
