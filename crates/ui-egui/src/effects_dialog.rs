@@ -96,8 +96,8 @@ pub fn open(app: &mut DesignApp, page: &str) -> Result<(), String> {
 }
 
 /// Every effect's settings, those still at their defaults included (the document leaves them out).
-pub(crate) fn effects_json(e: &designcraft_doc::Effects) -> Value {
-    use designcraft_doc::{Bevel, DirectionalFeather, DropShadow, FeatherOptions, GradientFeather, InnerGlow, InnerShadow, OuterGlow, Satin};
+pub(crate) fn effects_json(e: &snipedesign_doc::Effects) -> Value {
+    use snipedesign_doc::{Bevel, DirectionalFeather, DropShadow, FeatherOptions, GradientFeather, InnerGlow, InnerShadow, OuterGlow, Satin};
     let mut fx = serde_json::to_value(e).unwrap_or_else(|_| json!({}));
     let defaults = [
         ("dropShadow", serde_json::to_value(DropShadow::default())),
@@ -171,12 +171,12 @@ const GLOBAL_LIGHT: &str = "globalLight";
 
 /// The document state and the objects a dialog's ids name (see [`DOC_STATE`]), read from the
 /// document without a preview or gesture on top. A selection change leaves it as it was.
-fn doc_state(st: &designcraft_engine::DocState, ids: &[u64]) -> Value {
+fn doc_state(st: &snipedesign_engine::DocState, ids: &[u64]) -> Value {
     use std::hash::{Hash, Hasher};
     let doc = st.interaction.as_ref().map_or(&st.doc, |it| &it.doc);
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for id in ids {
-        match doc.item(designcraft_doc::ItemId(*id)).map(serde_json::to_string) {
+        match doc.item(snipedesign_doc::ItemId(*id)).map(serde_json::to_string) {
             Some(Ok(s)) => s.hash(&mut h),
             // A missing object, or one that cannot be written, never matches.
             _ => return Value::Null,
@@ -195,7 +195,7 @@ fn ids(d: &Dialog) -> Vec<u64> {
 /// again.
 const DOC_CHECKED: &str = "_docChecked";
 
-fn revision_key(st: &designcraft_engine::DocState) -> Value {
+fn revision_key(st: &snipedesign_engine::DocState) -> Value {
     json!([st.identity_epoch, st.interaction.as_ref().map_or(st.revision, |it| it.revision)])
 }
 
@@ -354,7 +354,7 @@ pub(crate) mod form {
     use craft_ui_widgets::style::TypeRole;
     use craft_ui_widgets::text::{NumberField, StepArrows, TextField};
     use craft_ui_widgets::value_drag::AngleDial;
-    use designcraft_geom::{Unit, format_measure, units::parse_measure};
+    use snipedesign_geom::{Unit, format_measure, units::parse_measure};
     use egui::{AsIdSalt, Ui};
     use serde_json::{Value, json};
     use std::cell::RefCell;
@@ -371,7 +371,7 @@ pub(crate) mod form {
     }
 
     /// A length in points in the document's own spelling ("1p6", "0.0972 in"). The framework's length fields have no
-    /// pica or cicero spelling, so these fields read and write the measure format every other DesignCraft field uses.
+    /// pica or cicero spelling, so these fields read and write the measure format every other SnipeDesign field uses.
     #[derive(Clone, Copy)]
     struct Measure {
         unit: Unit,
@@ -628,7 +628,7 @@ pub(crate) mod form {
 
     /// The document the dialog's values belong to: the one the Effects dialog opened on (None once
     /// it is closed), or the active one for a dialog that records none (Object Style Options).
-    pub(crate) fn dialog_doc<'a>(app: &'a DesignApp, d: &Dialog) -> Option<&'a designcraft_engine::DocState> {
+    pub(crate) fn dialog_doc<'a>(app: &'a DesignApp, d: &Dialog) -> Option<&'a snipedesign_engine::DocState> {
         match d.fields.get(super::DOC).and_then(Value::as_u64) {
             Some(uid) => app.session.documents().iter().find(|st| st.uid == uid),
             None => app.session.active(),
@@ -649,9 +649,9 @@ pub(crate) mod form {
     /// A blend mode of `fx` at `key` (shadows start Multiply, glows Screen), by its document name.
     fn mode(ui: &mut Ui, d: &mut Dialog, key: &str, label: &str, tr: &dyn Fn(&str) -> String) {
         let fallback = if key.ends_with("Glow") { "Screen" } else { "Multiply" };
-        let name = |m: &designcraft_color::BlendMode| serde_json::to_value(m).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
+        let name = |m: &snipedesign_color::BlendMode| serde_json::to_value(m).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
         let cur = fx(d, &[key, "mode"]).as_str().unwrap_or(fallback).to_owned();
-        let entries: Vec<Entry<String>> = designcraft_color::BlendMode::ALL.iter().map(|m| Entry::new(name(m), tr(m.label()))).collect();
+        let entries: Vec<Entry<String>> = snipedesign_color::BlendMode::ALL.iter().map(|m| Entry::new(name(m), tr(m.label()))).collect();
         if let Some(m) = choose(ui, ("fx_mode", key.to_owned()), label, cur, &entries) {
             set(d, &[key, "mode"], json!(m));
         }
@@ -686,7 +686,7 @@ pub(crate) mod form {
                         field(ui, &tr("Mode:"), |ui| {
                             let cur = d.fields.get("blend").and_then(Value::as_str).unwrap_or("Normal").to_owned();
                             let entries: Vec<Entry<String>> =
-                                designcraft_color::BlendMode::ALL.iter().map(|m| Entry::new(m.label().to_owned(), tr(m.label()))).collect();
+                                snipedesign_color::BlendMode::ALL.iter().map(|m| Entry::new(m.label().to_owned(), tr(m.label()))).collect();
                             if let Some(m) = choose(ui, "fx_blend", &tr("Mode:"), cur, &entries) {
                                 d.fields.insert("blend".into(), json!(m));
                             }
@@ -913,7 +913,7 @@ mod tests {
     }
 
     fn app_with_frame() -> (DesignApp, u64) {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "inches"})).unwrap();
         let id = app.run("frame.create", json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
@@ -1050,12 +1050,12 @@ mod tests {
             app.session.doc().unwrap().history.undo.len()
         }
 
-        fn effects(app: &DesignApp, id: u64) -> designcraft_doc::Effects {
-            app.session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().effects.clone()
+        fn effects(app: &DesignApp, id: u64) -> snipedesign_doc::Effects {
+            app.session.doc().unwrap().doc.item(snipedesign_doc::ItemId(id)).unwrap().effects.clone()
         }
 
         fn window() -> (Window, u64) {
-            let mut app = DesignApp::new_for_panel_tests(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = DesignApp::new_for_panel_tests(snipedesign_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             app.run("document.preferences", json!({"horizontalUnits": "inches", "verticalUnits": "inches"})).unwrap();
             let id = app.run("frame.create", json!({"rect": [100, 100, 300, 300]})).unwrap()["id"].as_u64().unwrap();
@@ -1124,9 +1124,9 @@ mod tests {
         /// returned.
         #[test]
         fn the_dialog_does_not_open_while_a_tool_drag_is_open() {
-            use designcraft_tools::{PointerEvent, PointerKind};
+            use snipedesign_tools::{PointerEvent, PointerKind};
             let (mut w, id) = window();
-            let v = designcraft_engine::ViewInfo::at_zoom(1.0);
+            let v = snipedesign_engine::ViewInfo::at_zoom(1.0);
             w.app.session.set_tool("rectangle");
             w.app.session.pointer(&PointerEvent::new(PointerKind::Down, 400.0, 400.0), v).unwrap();
             w.app.session.pointer(&PointerEvent::new(PointerKind::Drag, 450.0, 450.0), v).unwrap();
@@ -1180,7 +1180,7 @@ mod tests {
         #[test]
         fn undo_ends_the_effects_preview_and_cancel_keeps_the_undo() {
             let (mut w, id) = window();
-            let item = |app: &DesignApp| app.session.doc().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().clone();
+            let item = |app: &DesignApp| app.session.doc().unwrap().doc.item(snipedesign_doc::ItemId(id)).unwrap().clone();
             let filled = item(&w.app).fill.clone();
             crate::menus::activate(&mut w.app, "object.innerShadow", &Value::Null);
             w.idle();
@@ -1249,7 +1249,7 @@ mod tests {
         fn ok_in_another_document_does_not_apply_the_effects_there() {
             let (mut w, id) = window();
             let shadow =
-                |app: &DesignApp, doc: usize| app.session.documents()[doc].doc.item(designcraft_doc::ItemId(id)).unwrap().effects.drop_shadow.on;
+                |app: &DesignApp, doc: usize| app.session.documents()[doc].doc.item(snipedesign_doc::ItemId(id)).unwrap().effects.drop_shadow.on;
             crate::menus::activate(&mut w.app, "object.dropShadow", &Value::Null);
             set_preview(&mut w, false);
             w.idle();
@@ -1388,8 +1388,8 @@ mod tests {
             assert_eq!(status(&w), None);
             crate::dialogs::confirm(&mut w.app).unwrap();
             let doc = &w.app.session.active().unwrap().doc;
-            assert!(doc.item(designcraft_doc::ItemId(id)).unwrap().effects.drop_shadow.on);
-            assert!(!doc.item(designcraft_doc::ItemId(first)).unwrap().effects.drop_shadow.on);
+            assert!(doc.item(snipedesign_doc::ItemId(id)).unwrap().effects.drop_shadow.on);
+            assert!(!doc.item(snipedesign_doc::ItemId(first)).unwrap().effects.drop_shadow.on);
         }
 
         /// A change to the dialog's object stops Preview and OK with the reason on the status line;
@@ -1416,7 +1416,7 @@ mod tests {
         fn after_revert_ok_leaves_the_reverted_document_alone() {
             let (mut w, _) = window();
             let dir = tempfile::tempdir().unwrap();
-            w.app.run("file.saveAs", json!({"path": dir.path().join("revert.designcraft")})).unwrap();
+            w.app.run("file.saveAs", json!({"path": dir.path().join("revert.snipedesign")})).unwrap();
             let uid = w.app.session.active().unwrap().uid;
             let id = dialog_on_a_new_frame(&mut w);
             w.app.run("file.revert", json!({})).unwrap();

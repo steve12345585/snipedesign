@@ -1,61 +1,61 @@
 {
-  "id": "designcraft",
-  "name": "DesignCraft",
+  "id": "snipedesign",
+  "name": "SnipeDesign",
   "upgradeCode": "49E87D30-BB68-4896-AA1D-F45C833CFC3C",
   "sources": [
-    "designcraft.wxs",
+    "snipedesign.wxs",
     "installer-ui.wxs"
   ],
-  "icon": "assets/app-icon/designcraft.ico",
+  "icon": "assets/app-icon/snipedesign.ico",
   "localization": [],
   "extensions": [],
   "payloads": [
     "NOTICE",
-    "designcraft-cli.exe",
-    "designcraft.exe"
+    "snipedesign-cli.exe",
+    "snipedesign.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Designcraft.Idml\\shell\\open\\command",
+      "Software\\Classes\\SnipeDesign.Idml\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#SnipeDesignExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.idml\\OpenWithProgids",
-      "Designcraft.Idml",
+      "SnipeDesign.Idml",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe",
+      "Software\\Classes\\Applications\\snipedesign.exe",
       "FriendlyAppName",
-      "DesignCraft"
+      "SnipeDesign"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\snipedesign.exe\\shell\\open\\command",
       "",
-      "\"[#DesigncraftExe]\" \"%1\""
+      "\"[#SnipeDesignExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
-      ".designcraft",
+      "Software\\Classes\\Applications\\snipedesign.exe\\SupportedTypes",
+      ".snipedesign",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\designcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipedesign.exe\\SupportedTypes",
       ".idml",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\designcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipedesign.exe",
       "",
-      "[#DesigncraftExe]"
+      "[#SnipeDesignExe]"
     ]
   ],
   "mode": "dualScope"

@@ -1,5 +1,5 @@
 //! End reaches the end of the line the caret is on, also when the caret sits at the first letter of a wrapped line.
-use designcraft_engine::Session;
+use snipedesign_engine::Session;
 use serde_json::json;
 
 #[test]

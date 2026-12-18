@@ -1,4 +1,4 @@
-use designcraft_doc::{ItemId, OBJECT_MARK, StoryId};
+use snipedesign_doc::{ItemId, OBJECT_MARK, StoryId};
 use serde_json::json;
 
 use crate::Session;

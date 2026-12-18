@@ -5,9 +5,9 @@
 //! link's trailing names beside the package (where a package moved from its author's computer
 //! keeps them). Links to other computers and devices are not followed
 //! ([`crate::io::document_path`]). Only regular files that hold an image or a graphic format are
-//! read, and only up to [`designcraft_doc::asset_data::MAX_LINKED_BYTES`].
+//! read, and only up to [`snipedesign_doc::asset_data::MAX_LINKED_BYTES`].
 
-use designcraft_doc::Document;
+use snipedesign_doc::Document;
 use serde_json::{Value, json};
 
 use super::file::{base64_decode, base64_encode};
@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
 
 fn export_idml(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.doc()?;
-    let opts = designcraft_idml::ExportOptions { embed_images: p.get("embedImages").and_then(Value::as_bool).unwrap_or(true) };
+    let opts = snipedesign_idml::ExportOptions { embed_images: p.get("embedImages").and_then(Value::as_bool).unwrap_or(true) };
     // A data-merge preview's fill is session state: the unfilled template is exported (as
     // `file.serialize` and the saves write it).
     let doc = st.preview_stash.as_deref().unwrap_or(st.doc.as_ref());
@@ -58,7 +58,7 @@ fn export_idml(s: &mut Session, p: &Value) -> Result<Value> {
 pub(crate) fn has_applicable_pdf_layer_overrides(doc: &Document) -> bool {
     doc.placed_items().into_iter().any(|it| {
         it.has_pdf_layer_override()
-            && it.graphic().and_then(|g| doc.assets.get(&g.asset)).is_some_and(|a| a.data.load().is_ok_and(|b| designcraft_render::is_pdf(&b)))
+            && it.graphic().and_then(|g| doc.assets.get(&g.asset)).is_some_and(|a| a.data.load().is_ok_and(|b| snipedesign_render::is_pdf(&b)))
     })
 }
 
@@ -71,23 +71,23 @@ pub(crate) fn has_applicable_pdf_layer_overrides(doc: &Document) -> bool {
 /// serialized yet (see `docs/pdf-layer-visibility.md`).
 /// `doc` as an IDML package, with its placed PDFs' layer choices (as Export IDML and an IDML save
 /// write it).
-pub(crate) fn idml_bytes(doc: &Document, opts: &designcraft_idml::ExportOptions) -> Result<(Vec<u8>, Vec<String>)> {
+pub(crate) fn idml_bytes(doc: &Document, opts: &snipedesign_idml::ExportOptions) -> Result<(Vec<u8>, Vec<String>)> {
     let (doc, unread) = with_recorded_boxes(doc);
     let doc = doc.as_ref();
     let layer_doc = with_pdf_layer_variants(doc, opts.embed_images)?;
-    let (bytes, mut warnings) = designcraft_idml::export_idml_report(layer_doc.as_ref().unwrap_or(doc), opts);
+    let (bytes, mut warnings) = snipedesign_idml::export_idml_report(layer_doc.as_ref().unwrap_or(doc), opts);
     warnings.extend(unread);
     Ok((bytes, warnings))
 }
 
 /// `d` with each Bounding Box crop without a recorded box given the box it is drawn with, in the
-/// PDF page's user space ([`designcraft_doc::Asset::pdf_recorded_box`]). Placing a file records
+/// PDF page's user space ([`snipedesign_doc::Asset::pdf_recorded_box`]). Placing a file records
 /// it, so these are crops placed before it did. IDML export writes that box as the graphic's
 /// `GraphicBounds`, as InDesign does, so the package read back crops to it instead of measuring
 /// again or taking bounds that only give a size. Also → a warning for each placed crop whose box
 /// can't be found because its PDF can't be read: it is written with only its size.
 pub(crate) fn with_recorded_boxes(d: &Document) -> (std::borrow::Cow<'_, Document>, Vec<String>) {
-    use designcraft_doc::PdfCrop;
+    use snipedesign_doc::PdfCrop;
     let placed: std::collections::HashSet<_> = d.placed_items().into_iter().filter_map(|i| i.graphic().map(|g| g.asset)).collect();
     let mut unread = Vec::new();
     let boxes: Vec<_> = d
@@ -97,9 +97,9 @@ pub(crate) fn with_recorded_boxes(d: &Document) -> (std::borrow::Cow<'_, Documen
             a.pdf_recorded_box.is_none() && matches!(a.pdf_crop, PdfCrop::ContentVisible | PdfCrop::ContentAll) && a.mime == "application/pdf"
         })
         .filter_map(|a| {
-            let found = designcraft_render::shown_box(a)
+            let found = snipedesign_render::shown_box(a)
                 .zip(a.data.load().ok())
-                .and_then(|(shown, bytes)| designcraft_render::pdf_user_box(&bytes, a.page as usize, shown));
+                .and_then(|(shown, bytes)| snipedesign_render::pdf_user_box(&bytes, a.page as usize, shown));
             if found.is_none() && placed.contains(&a.id) {
                 unread.push(format!(
                     "image {} is written with only the size of its Bounding Box crop: its PDF can't be read to find where the crop sits on the page, so the package may crop it elsewhere when opened (relink it and export again)",
@@ -128,7 +128,7 @@ fn with_pdf_layer_variants(doc: &Document, embed: bool) -> Result<Option<Documen
         .filter(|it| it.has_pdf_layer_override())
         .filter_map(|it| {
             let asset =
-                it.graphic().and_then(|g| doc.assets.get(&g.asset)).filter(|a| a.data.load().is_ok_and(|b| designcraft_render::is_pdf(&b)))?;
+                it.graphic().and_then(|g| doc.assets.get(&g.asset)).filter(|a| a.data.load().is_ok_and(|b| snipedesign_render::is_pdf(&b)))?;
             Some((it.id, asset, it.pdf_hidden_layers.clone(), it.pdf_layer_override))
         })
         .collect();
@@ -152,11 +152,11 @@ fn with_pdf_layer_variants(doc: &Document, embed: bool) -> Result<Option<Documen
         }
         expected.insert(id, signature);
         let source = asset.data.load().map_err(|e| EngineError::Other(format!("{}: {e}", asset.name)))?;
-        let bytes = designcraft_render::pdf_hide_layers(&source, &hidden)
+        let bytes = snipedesign_render::pdf_hide_layers(&source, &hidden)
             .ok_or_else(|| EngineError::Other(format!("{}: PDF layer choices could not be applied", asset.name)))?;
         let mut variant = (**asset).clone();
-        variant.id = designcraft_doc::AssetId(out.alloc());
-        variant.data = designcraft_doc::AssetData::embedded(bytes);
+        variant.id = snipedesign_doc::AssetId(out.alloc());
+        variant.data = snipedesign_doc::AssetData::embedded(bytes);
         variant.set_link(None, None);
         let aid = variant.id;
         out.assets.insert(aid, std::sync::Arc::new(variant));
@@ -178,7 +178,7 @@ fn with_pdf_layer_variants(doc: &Document, embed: bool) -> Result<Option<Documen
                 conflicting_id = Some(it.id);
                 return;
             }
-            if let designcraft_doc::Content::Graphic(g) = &mut it.content
+            if let snipedesign_doc::Content::Graphic(g) = &mut it.content
                 && let Some(aid) = variants.get(&it.id)
             {
                 g.asset = *aid;
@@ -200,16 +200,16 @@ fn with_pdf_layer_variants(doc: &Document, embed: bool) -> Result<Option<Documen
     Ok(Some(out))
 }
 
-/// [`designcraft_idml::import_idml`] with the linked images read through [`crate::io`] from
+/// [`snipedesign_idml::import_idml`] with the linked images read through [`crate::io`] from
 /// beside `package` (the package's file, if it has one), so the automation read root applies to
 /// the paths the package names, and its PDF crops resolved. The graphics read stay embedded: the
 /// document is a throwaway one (revert, a book's chapter, a page to place), so its files are not
 /// hashed, proxied or kept in the linked-byte store ([`import_idml_linking`] links them).
-pub(crate) fn import_idml_confined(bytes: &[u8], package: Option<&std::path::Path>) -> designcraft_idml::Result<Document> {
+pub(crate) fn import_idml_confined(bytes: &[u8], package: Option<&std::path::Path>) -> snipedesign_idml::Result<Document> {
     let read = |link: &str| -> Option<Vec<u8>> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            read_packaged_link(link, package, designcraft_doc::asset_data::MAX_LINKED_BYTES).map(|(_, data, _)| data)
+            read_packaged_link(link, package, snipedesign_doc::asset_data::MAX_LINKED_BYTES).map(|(_, data, _)| data)
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -217,15 +217,15 @@ pub(crate) fn import_idml_confined(bytes: &[u8], package: Option<&std::path::Pat
             None
         }
     };
-    let mut d = designcraft_idml::import_idml_report_with_fonts(bytes, &read, &std::collections::HashMap::new(), &glyph_char)?.document;
+    let mut d = snipedesign_idml::import_idml_report_with_fonts(bytes, &read, &std::collections::HashMap::new(), &glyph_char)?.document;
     resolve_pdf_crops(&mut d, &std::collections::HashMap::new());
     Ok(d)
 }
 
 /// [`import_idml_confined`] with each graphic read from a file linked to it
-/// ([`designcraft_doc::Storage::Linked`]), as opening the package links them.
-pub(crate) fn import_idml_linking(bytes: &[u8], package: Option<&std::path::Path>) -> designcraft_idml::Result<Document> {
-    import_within(bytes, package, &std::collections::HashMap::new(), designcraft_doc::asset_data::MAX_LINKED_BYTES).map(|(document, _, _)| document)
+/// ([`snipedesign_doc::Storage::Linked`]), as opening the package links them.
+pub(crate) fn import_idml_linking(bytes: &[u8], package: Option<&std::path::Path>) -> snipedesign_idml::Result<Document> {
+    import_within(bytes, package, &std::collections::HashMap::new(), snipedesign_doc::asset_data::MAX_LINKED_BYTES).map(|(document, _, _)| document)
 }
 
 /// The character that draws glyph `gid` of an available font `family` `style`, for a bullet IDML
@@ -233,7 +233,7 @@ pub(crate) fn import_idml_linking(bytes: &[u8], package: Option<&std::path::Path
 /// file, so neither another style nor a substitute font may stand in. With no style named the
 /// bullet is drawn in the paragraph's style, so every style of the family must agree.
 pub(crate) fn glyph_char(family: &str, style: &str, gid: u32) -> Option<char> {
-    let fonts = designcraft_fonts::FontDb::global().scoped(0);
+    let fonts = snipedesign_fonts::FontDb::global().scoped(0);
     let in_style = |style: &str| fonts.exact_face(family, style).and_then(|face| face.char_for_glyph(gid));
     if !style.is_empty() {
         return in_style(style);
@@ -264,17 +264,17 @@ fn import_report_with_previews(
     bytes: &[u8],
     package: Option<&std::path::Path>,
     previews: &std::collections::HashMap<String, std::sync::Arc<Vec<u8>>>,
-) -> Result<(Document, Vec<String>, std::collections::HashMap<String, designcraft_doc::StoryId>)> {
-    import_within(bytes, package, previews, designcraft_doc::asset_data::MAX_LINKED_BYTES).map_err(|e| EngineError::Other(e.to_string()))
+) -> Result<(Document, Vec<String>, std::collections::HashMap<String, snipedesign_doc::StoryId>)> {
+    import_within(bytes, package, previews, snipedesign_doc::asset_data::MAX_LINKED_BYTES).map_err(|e| EngineError::Other(e.to_string()))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 struct ResolvedFile {
-    fingerprint: Option<designcraft_doc::Fingerprint>,
+    fingerprint: Option<snipedesign_doc::Fingerprint>,
     /// Populated once the first placement of this resolved file is linked, so other pages,
-    /// PDF crops, or link spellings of the same file reuse its [`designcraft_doc::SourceKey`],
+    /// PDF crops, or link spellings of the same file reuse its [`snipedesign_doc::SourceKey`],
     /// content hash, and resident store entry instead of reading and hashing the file again.
-    linked: Option<(designcraft_doc::AssetData, String)>,
+    linked: Option<(snipedesign_doc::AssetData, String)>,
 }
 
 fn import_within(
@@ -282,7 +282,7 @@ fn import_within(
     package: Option<&std::path::Path>,
     previews: &std::collections::HashMap<String, std::sync::Arc<Vec<u8>>>,
     cap: u64,
-) -> designcraft_idml::Result<(Document, Vec<String>, std::collections::HashMap<String, designcraft_doc::StoryId>)> {
+) -> snipedesign_idml::Result<(Document, Vec<String>, std::collections::HashMap<String, snipedesign_doc::StoryId>)> {
     crate::asset_io::install();
     #[cfg(not(target_arch = "wasm32"))]
     let resolved_links = std::cell::RefCell::new(std::collections::HashMap::<String, (String, bool)>::new());
@@ -290,7 +290,7 @@ fn import_within(
     let resolved_files = std::cell::RefCell::new(std::collections::HashMap::<String, ResolvedFile>::new());
     #[cfg(not(target_arch = "wasm32"))]
     let crop_sizes =
-        std::cell::RefCell::new(std::collections::HashMap::<(designcraft_doc::SourceKey, u32, designcraft_doc::PdfCrop), (f64, f64)>::new());
+        std::cell::RefCell::new(std::collections::HashMap::<(snipedesign_doc::SourceKey, u32, snipedesign_doc::PdfCrop), (f64, f64)>::new());
     #[cfg(target_arch = "wasm32")]
     let _ = cap;
     let read = |link: &str| -> Option<Vec<u8>> {
@@ -322,7 +322,7 @@ fn import_within(
             None
         }
     };
-    let link_asset = |link: &str, asset: &mut designcraft_doc::Asset| {
+    let link_asset = |link: &str, asset: &mut snipedesign_doc::Asset| {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let Some((path, from_resident)) = resolved_links.borrow().get(link).cloned() else { return };
@@ -352,11 +352,11 @@ fn import_within(
         #[cfg(target_arch = "wasm32")]
         let _ = (link, asset);
     };
-    let designcraft_idml::Imported { mut document, warnings, story_ids, .. } =
-        designcraft_idml::import_idml_linked(bytes, &read, previews, &glyph_char, &link_asset)?;
+    let snipedesign_idml::Imported { mut document, warnings, story_ids, .. } =
+        snipedesign_idml::import_idml_linked(bytes, &read, previews, &glyph_char, &link_asset)?;
     #[cfg(not(target_arch = "wasm32"))]
     for asset in document.assets.values_mut() {
-        if asset.storage != designcraft_doc::Storage::Linked
+        if asset.storage != snipedesign_doc::Storage::Linked
             && let Some(link) = asset.link.as_deref()
             && let Some((path, _)) = resolved_links.borrow().get(link).cloned()
         {
@@ -384,17 +384,17 @@ fn import_within(
 /// document's preview of it when that shows the whole image ([`preview_proxy`],
 /// [`shows_whole`]), else one made from the file, else the preview.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-fn link_read_file(asset: &mut designcraft_doc::Asset, package: Option<&std::path::Path>) {
+fn link_read_file(asset: &mut snipedesign_doc::Asset, package: Option<&std::path::Path>) {
     let _ = link_read_file_with(asset, package, None, false);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn link_read_file_with(
-    asset: &mut designcraft_doc::Asset,
+    asset: &mut snipedesign_doc::Asset,
     package: Option<&std::path::Path>,
-    existing: Option<(designcraft_doc::SourceKey, String)>,
+    existing: Option<(snipedesign_doc::SourceKey, String)>,
     from_resident: bool,
-) -> Option<(designcraft_doc::AssetData, String)> {
+) -> Option<(snipedesign_doc::AssetData, String)> {
     let bytes = asset.data.embedded_bytes().cloned()?;
     let path = asset.link.clone()?;
     let preview = asset.proxy.take().and_then(|p| preview_proxy(&p));
@@ -406,47 +406,47 @@ fn link_read_file_with(
         Some((key, known)) if from_resident => (key, known),
         Some((key, known)) => {
             let current = crate::asset_io::content_hash(&bytes);
-            if known == current { (key, known) } else { (designcraft_doc::SourceKey::fresh(), current) }
+            if known == current { (key, known) } else { (snipedesign_doc::SourceKey::fresh(), current) }
         }
-        None => (designcraft_doc::SourceKey::fresh(), crate::asset_io::content_hash(&bytes)),
+        None => (snipedesign_doc::SourceKey::fresh(), crate::asset_io::content_hash(&bytes)),
     };
     // The fingerprint kept by the read (none for a file just written: its hash tells its bytes).
     let file = super::links::FileLink::of(std::path::Path::new(&path), asset.link_fingerprint);
     super::links::link_to_file_under(asset, bytes, file, key, hash.clone(), package, whole);
-    if asset.storage == designcraft_doc::Storage::Linked && asset.proxy.is_none() {
+    if asset.storage == snipedesign_doc::Storage::Linked && asset.proxy.is_none() {
         asset.proxy = fallback;
     }
-    (asset.storage == designcraft_doc::Storage::Linked).then(|| (asset.data.clone(), hash))
+    (asset.storage == snipedesign_doc::Storage::Linked).then(|| (asset.data.clone(), hash))
 }
 
 /// A document's stored preview of a linked graphic as a proxy: checked to decode, and made again
-/// within the proxy limits ([`designcraft_render::proxy`]) when it is bigger or in another
+/// within the proxy limits ([`snipedesign_render::proxy`]) when it is bigger or in another
 /// format (a larger one wouldn't be kept by the saved document). `None` when it doesn't decode.
 #[cfg(not(target_arch = "wasm32"))]
-fn preview_proxy(preview: &designcraft_doc::Proxy) -> Option<designcraft_doc::Proxy> {
-    use designcraft_render::proxy::{MAX_BYTES, MAX_SIDE_PX, make_proxy};
+fn preview_proxy(preview: &snipedesign_doc::Proxy) -> Option<snipedesign_doc::Proxy> {
+    use snipedesign_render::proxy::{MAX_BYTES, MAX_SIDE_PX, make_proxy};
     let bytes = preview.data.embedded_bytes()?;
-    let mime = designcraft_render::image_mime(bytes);
+    let mime = snipedesign_render::image_mime(bytes);
     let fits = bytes.len() <= MAX_BYTES
         && matches!(mime, "image/jpeg" | "image/png")
-        && designcraft_render::image_size(bytes).is_some_and(|(w, h)| w.max(h) <= MAX_SIDE_PX);
-    if fits && let Some(pm) = designcraft_render::decode_pixmap(bytes) {
+        && snipedesign_render::image_size(bytes).is_some_and(|(w, h)| w.max(h) <= MAX_SIDE_PX);
+    if fits && let Some(pm) = snipedesign_render::decode_pixmap(bytes) {
         let pixels = (u32::from(pm.width()), u32::from(pm.height()));
-        return Some(designcraft_doc::Proxy { mime: mime.into(), pixels, data: preview.data.clone() });
+        return Some(snipedesign_doc::Proxy { mime: mime.into(), pixels, data: preview.data.clone() });
     }
     let p = make_proxy(bytes, 0)?;
-    Some(designcraft_doc::Proxy { mime: p.mime.into(), pixels: p.pixels, data: designcraft_doc::AssetData::embedded(p.data) })
+    Some(snipedesign_doc::Proxy { mime: p.mime.into(), pixels: p.pixels, data: snipedesign_doc::AssetData::embedded(p.data) })
 }
 
 /// Whether `preview` shows the whole of `asset`'s image (`bytes`, its file's), as a proxy must:
 /// a raster whose preview has the image's proportions. A PDF's preview shows its crop, which may
 /// not be the page the proxy stands for, and other files' proportions aren't known here.
 #[cfg(not(target_arch = "wasm32"))]
-fn shows_whole(asset: &designcraft_doc::Asset, bytes: &[u8], preview: &designcraft_doc::Proxy) -> bool {
-    if designcraft_render::is_pdf(bytes) || asset.mime == "application/pdf" {
+fn shows_whole(asset: &snipedesign_doc::Asset, bytes: &[u8], preview: &snipedesign_doc::Proxy) -> bool {
+    if snipedesign_render::is_pdf(bytes) || asset.mime == "application/pdf" {
         return false;
     }
-    let Some((w, h)) = designcraft_render::image_size(bytes) else { return false };
+    let Some((w, h)) = snipedesign_render::image_size(bytes) else { return false };
     let (pw, ph) = preview.pixels;
     if w == 0 || h == 0 || pw == 0 || ph == 0 {
         return false;
@@ -459,16 +459,16 @@ fn shows_whole(asset: &designcraft_doc::Asset, bytes: &[u8], preview: &designcra
 /// Placed PDFs read from IDML name their crop (`PDFCrop`): find where each box sits on its page,
 /// which the IDML reader can't (it doesn't parse PDFs). The box spans the graphic's
 /// `GraphicBounds`; a graphic without bounds takes the box's size. Bounding Box crops interpret
-/// the page's drawing to find the box, so they wait for drawing or export ([`designcraft_render::shown_box`],
+/// the page's drawing to find the box, so they wait for drawing or export ([`snipedesign_render::shown_box`],
 /// [`with_pdf_boxes`]) unless a graphic needs the box's size now.
 fn resolve_pdf_crops(
     d: &mut Document,
-    known_sizes: &std::collections::HashMap<(designcraft_doc::SourceKey, u32, designcraft_doc::PdfCrop), (f64, f64)>,
+    known_sizes: &std::collections::HashMap<(snipedesign_doc::SourceKey, u32, snipedesign_doc::PdfCrop), (f64, f64)>,
 ) {
     use std::collections::{HashMap, HashSet};
     use std::sync::Arc;
 
-    use designcraft_doc::{AssetId, Content, Item, PdfCrop};
+    use snipedesign_doc::{AssetId, Content, Item, PdfCrop};
     let mut no_bounds: HashSet<AssetId> = HashSet::new();
     for sp in d.spreads.iter().chain(&d.parents) {
         for it in &sp.items {
@@ -537,7 +537,7 @@ pub(crate) fn with_pdf_boxes(d: &Document) -> std::borrow::Cow<'_, Document> {
     for a in out.assets.values_mut() {
         if a.content_box_pending() {
             // No usable box: the whole page.
-            std::sync::Arc::make_mut(a).pdf_box = designcraft_render::shown_box(a);
+            std::sync::Arc::make_mut(a).pdf_box = snipedesign_render::shown_box(a);
         }
     }
     std::borrow::Cow::Owned(out)
@@ -599,7 +599,7 @@ fn packaged_link_candidates(link: &str, package: Option<&std::path::Path>) -> Ve
 /// Bytes an image or a graphic can be placed from (raster formats, PDF, SVG, PSD, EPS).
 #[cfg(not(target_arch = "wasm32"))]
 fn is_graphic(bytes: &[u8]) -> bool {
-    designcraft_images::mime(bytes) != "application/octet-stream" || designcraft_images::is_eps(bytes)
+    snipedesign_images::mime(bytes) != "application/octet-stream" || snipedesign_images::is_eps(bytes)
 }
 
 /// Embedded images do not call the IDML resource loader. Rebind their missing links
@@ -609,7 +609,7 @@ pub(crate) fn resolve_packaged_links(document: &mut Document, package: Option<&s
     let Some(package) = package else { return };
     for asset in document.assets.values_mut() {
         // Linked storage finds its files itself (`native_links::resolve`).
-        if asset.storage == designcraft_doc::Storage::Linked {
+        if asset.storage == snipedesign_doc::Storage::Linked {
             continue;
         }
         let Some(link) = asset.link.as_deref() else { continue };
@@ -635,10 +635,10 @@ pub(crate) fn resolve_packaged_links(document: &mut Document, package: Option<&s
 }
 
 /// The first candidate for `link` ([`packaged_link_candidates`]) that is a regular file no larger
-/// than `cap` ([`designcraft_doc::asset_data::MAX_LINKED_BYTES`]) holding an image or a graphic,
+/// than `cap` ([`snipedesign_doc::asset_data::MAX_LINKED_BYTES`]) holding an image or a graphic,
 /// with its path and the size and time to keep with its bytes ([`super::links::loaded_fingerprint`]).
 #[cfg(not(target_arch = "wasm32"))]
-fn read_packaged_link(link: &str, package: Option<&std::path::Path>, cap: u64) -> Option<(String, Vec<u8>, Option<designcraft_doc::Fingerprint>)> {
+fn read_packaged_link(link: &str, package: Option<&std::path::Path>, cap: u64) -> Option<(String, Vec<u8>, Option<snipedesign_doc::Fingerprint>)> {
     for path in packaged_link_candidates(link, package) {
         if !crate::io::is_file(&path) {
             continue;
@@ -705,7 +705,7 @@ fn import_interchange(s: &mut Session, bytes: Vec<u8>, package: Option<&std::pat
         // What the converter can't read still comes over as IDML (#21).
         let conversion = craft_indd::convert(&bytes, &file).map_err(|e| {
             EngineError::Other(format!(
-                "can't convert the InDesign file: {e}. In InDesign, choose File ▸ Export… ▸ InDesign Markup (IDML) and open the .idml in DesignCraft."
+                "can't convert the InDesign file: {e}. In InDesign, choose File ▸ Export… ▸ InDesign Markup (IDML) and open the .idml in SnipeDesign."
             ))
         })?;
         warnings.extend(conversion.warnings.iter().map(|w| w.message().to_string()));
@@ -751,16 +751,16 @@ fn import_interchange(s: &mut Session, bytes: Vec<u8>, package: Option<&std::pat
 /// IDML as `u78ac`) or by its IDML `Self` (`story u78ac`).
 fn warning_item(
     d: &Document,
-    story_ids: &std::collections::HashMap<String, designcraft_doc::StoryId>,
+    story_ids: &std::collections::HashMap<String, snipedesign_doc::StoryId>,
     warning: &str,
-) -> Option<designcraft_doc::ItemId> {
+) -> Option<snipedesign_doc::ItemId> {
     let name = warning.strip_prefix("story ")?.split([':', ' ']).next()?;
     let self_id = name.parse::<u32>().map_or_else(|_| name.to_string(), |uid| format!("u{uid:x}"));
     d.stories.get(story_ids.get(&self_id)?)?.frames.first().copied()
 }
 
 /// An InDesign document or template (.indd, .indt): known by its signature, or by its name when
-/// the bytes are neither a recognized DesignCraft document nor IDML. The converter explains
+/// the bytes are neither a recognized SnipeDesign document nor IDML. The converter explains
 /// unrecognized data with an InDesign extension.
 pub(crate) fn is_indd(name: &str, bytes: &[u8]) -> bool {
     craft_file_formats::detect(name, bytes) == Some(craft_file_formats::Format::Indd) && !super::file::is_document(bytes)
@@ -791,19 +791,19 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [72, 72, 400, 200], "content": "text", "text": ""})).unwrap();
-        let sid = s.doc().unwrap().doc.item(designcraft_doc::ItemId(r["id"].as_u64().unwrap())).unwrap().text_frame().unwrap().story;
+        let sid = s.doc().unwrap().doc.item(snipedesign_doc::ItemId(r["id"].as_u64().unwrap())).unwrap().text_frame().unwrap().story;
         s.execute("data.source.select", &json!({"bytes": crate::cmd::base64_encode(b"x\nfilled-record\n"), "name": "d.csv"})).unwrap();
         s.execute("data.placeholder.add", &json!({"field": "x", "story": sid.0, "at": 0})).unwrap();
         s.execute("data.preview", &json!({"record": 1})).unwrap();
         assert_eq!(s.doc().unwrap().doc.story(sid).unwrap().text, "filled-record");
         let b64 = s.execute("file.exportIdml", &json!({})).unwrap()["base64"].as_str().unwrap().to_string();
-        let back = designcraft_idml::import_idml(&crate::cmd::base64_decode(&b64)).unwrap();
+        let back = snipedesign_idml::import_idml(&crate::cmd::base64_decode(&b64)).unwrap();
         assert!(back.stories.values().all(|st| !st.text.contains("filled-record")), "the preview's fill isn't exported");
         assert_eq!(s.doc().unwrap().doc.story(sid).unwrap().text, "filled-record", "the preview stays on screen");
     }
 
     fn linked_idml(link: &str, embed_images: bool) -> Result<(Vec<u8>, Vec<u8>)> {
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
+        let png = snipedesign_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
         let mut session = Session::new();
         session.execute("file.new", &json!({}))?;
         session.execute("file.place", &json!({"base64": base64_encode(&png), "name": "logo.png"}))?;
@@ -812,7 +812,7 @@ mod tests {
             Arc::make_mut(asset).link = Some(link.into());
             Ok(Value::Null)
         })?;
-        let bytes = designcraft_idml::export_idml_with(&session.doc()?.doc, &designcraft_idml::ExportOptions { embed_images });
+        let bytes = snipedesign_idml::export_idml_with(&session.doc()?.doc, &snipedesign_idml::ExportOptions { embed_images });
         Ok((bytes, png))
     }
 
@@ -821,11 +821,11 @@ mod tests {
     #[test]
     fn a_glyph_bullet_opens_as_the_character_of_that_glyph() {
         use std::io::{Read, Write};
-        let gid = designcraft_fonts::FontDb::global().face("Source Serif 4", "Regular").glyph_for('§');
+        let gid = snipedesign_fonts::FontDb::global().face("Source Serif 4", "Regular").glyph_for('§');
         assert_ne!(gid, 0);
         let mut session = Session::new();
         session.execute("file.new", &json!({})).unwrap();
-        let idml = designcraft_idml::export_idml(&session.doc().unwrap().doc);
+        let idml = snipedesign_idml::export_idml(&session.doc().unwrap().doc);
         let style = format!(
             r#"<ParagraphStyle Self="ParagraphStyle/Arrow" Name="Arrow" BulletsAndNumberingListType="BulletList"><Properties><BulletChar BulletCharacterType="GlyphWithFont" BulletCharacterValue="{gid}"/><BulletsFont type="string">Source Serif 4</BulletsFont><BulletsFontStyle type="string">Regular</BulletsFontStyle></Properties></ParagraphStyle></RootParagraphStyleGroup>"#
         );
@@ -853,7 +853,7 @@ mod tests {
         let mut session = Session::new();
         session.execute("file.new", &json!({})).unwrap();
         session.execute("frame.create", &json!({"rect": [36, 36, 300, 200], "content": "text"})).unwrap();
-        let idml = designcraft_idml::export_idml_with(&session.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: true });
+        let idml = snipedesign_idml::export_idml_with(&session.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: true });
         let (d, _, story_ids) = import_report_with_previews(&idml, None, &std::collections::HashMap::new()).unwrap();
         let (self_id, sid) = story_ids.iter().find(|(_, sid)| d.stories.get(sid).is_some_and(|s| !s.frames.is_empty())).unwrap();
         let frame = d.stories[sid].frames[0];
@@ -932,7 +932,7 @@ mod tests {
 
         let doc = import(&idml, Some(&dir.join("x.idml"))).unwrap();
         let asset = doc.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Linked);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Linked);
         assert!(asset.data.embedded_bytes().is_none(), "no embedded original");
         assert!(asset.data.is_linked() && asset.data.resident().is_some(), "the bytes read are resident for the first draw");
         assert_eq!(asset.link_hash.as_deref(), Some(crate::asset_io::content_hash(&png).as_str()));
@@ -947,28 +947,28 @@ mod tests {
     /// made from the file.
     #[test]
     fn a_stored_preview_is_the_proxy_only_when_it_decodes_and_shows_the_whole_image() {
-        use designcraft_render::proxy::{MAX_BYTES, MAX_SIDE_PX};
+        use snipedesign_render::proxy::{MAX_BYTES, MAX_SIDE_PX};
         let dir = std::env::temp_dir().join(format!("dc-idml-previews-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("photo.png");
-        let png = |width: u32, height: u32| designcraft_render::Rendered { width, height, pixels: vec![255; (width * height * 4) as usize] }.to_png();
+        let png = |width: u32, height: u32| snipedesign_render::Rendered { width, height, pixels: vec![255; (width * height * 4) as usize] }.to_png();
         let original = png(400, 200);
         std::fs::write(&path, &original).unwrap();
         let linked_with = |preview: Vec<u8>| {
-            let mut a = designcraft_doc::Asset {
+            let mut a = snipedesign_doc::Asset {
                 name: "photo.png".into(),
                 mime: "image/png".into(),
                 link: Some(path.to_str().unwrap().into()),
-                data: designcraft_doc::AssetData::embedded(original.clone()),
+                data: snipedesign_doc::AssetData::embedded(original.clone()),
                 pixels: Some((400, 200)),
-                proxy: Some(designcraft_doc::Proxy { mime: "image/png".into(), pixels: (1, 1), data: designcraft_doc::AssetData::embedded(preview) }),
+                proxy: Some(snipedesign_doc::Proxy { mime: "image/png".into(), pixels: (1, 1), data: snipedesign_doc::AssetData::embedded(preview) }),
                 ..Default::default()
             };
             link_read_file(&mut a, None);
-            assert_eq!(a.storage, designcraft_doc::Storage::Linked);
+            assert_eq!(a.storage, snipedesign_doc::Storage::Linked);
             let proxy = a.proxy.expect("a proxy");
             let bytes = proxy.data.embedded_bytes().expect("embedded").clone();
-            let pm = designcraft_render::decode_pixmap(&bytes).expect("the proxy decodes");
+            let pm = snipedesign_render::decode_pixmap(&bytes).expect("the proxy decodes");
             assert_eq!((u32::from(pm.width()), u32::from(pm.height())), proxy.pixels);
             assert!(bytes.len() <= MAX_BYTES && proxy.pixels.0.max(proxy.pixels.1) <= MAX_SIDE_PX);
             (proxy.pixels, bytes)
@@ -986,7 +986,7 @@ mod tests {
         let (idml, _) = linked_idml("/original-computer/project/logo.png", false).unwrap();
         let doc = import(&idml, None).unwrap();
         let asset = doc.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Embedded);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Embedded);
         assert_eq!(asset.link.as_deref(), Some("/original-computer/project/logo.png"));
         assert!(asset.data.embedded_bytes().is_some_and(|b| b.is_empty()) && asset.link_hash.is_none());
     }
@@ -1000,7 +1000,7 @@ mod tests {
         std::fs::write(&path, &png).unwrap();
         let doc = import(&idml, Some(&dir.join("x.idml"))).unwrap();
         let asset = doc.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Embedded);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Embedded);
         assert_eq!(asset.data.embedded_bytes().map(|b| (**b).clone()), Some(png));
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -1059,7 +1059,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("Links")).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
         let package = dir.join("x.idml");
-        let png = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
+        let png = snipedesign_render::Rendered { width: 2, height: 2, pixels: vec![255; 16] }.to_png();
         std::fs::write(dir.join("Links").join("notes.png"), b"not an image").unwrap();
         std::fs::write(outside.join("notes.txt"), b"not an image").unwrap();
         #[cfg(unix)]
@@ -1142,20 +1142,20 @@ mod tests {
         // Over the cap: read_packaged_link skips the file without reading its bytes.
         let (skipped, _, _) = import_within(&idml, Some(&package), &Default::default(), (png.len() - 1) as u64).unwrap();
         let skipped_asset = skipped.assets.values().next().unwrap();
-        assert_eq!(skipped_asset.storage, designcraft_doc::Storage::Embedded);
+        assert_eq!(skipped_asset.storage, snipedesign_doc::Storage::Embedded);
         assert!(skipped_asset.data.is_empty());
 
         // Within the cap: imported directly into Storage::Linked.
         let (linked, _, _) = import_within(&idml, Some(&package), &Default::default(), png.len() as u64).unwrap();
         let asset = linked.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Linked);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Linked);
         assert!(asset.data.embedded_bytes().is_none());
         assert_eq!(super::super::links::status_cached(asset, None, &mut Default::default()), "ok");
 
         // A throwaway confined import reads the file but keeps its bytes embedded.
         let confined = import_idml_confined(&idml, Some(&package)).unwrap();
         let confined_asset = confined.assets.values().next().unwrap();
-        assert_eq!(confined_asset.storage, designcraft_doc::Storage::Embedded);
+        assert_eq!(confined_asset.storage, snipedesign_doc::Storage::Embedded);
         assert_eq!(confined_asset.data.embedded_bytes().map(|b| b.as_slice()), Some(png.as_slice()));
 
         // Over a small injected cap: `read_packaged_link` refuses via metadata without reading.
@@ -1214,7 +1214,7 @@ mod tests {
             doc_src.execute("edit.deselectAll", &json!({})).unwrap();
             doc_src.execute("file.place", &json!({"path": pdf_path, "pdfCrop": "trim", "width": 630, "x": x, "y": 10})).unwrap();
         }
-        let idml = designcraft_idml::export_idml_with(&doc_src.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: false });
+        let idml = snipedesign_idml::export_idml_with(&doc_src.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: false });
         // Drop the second placement's GraphicBounds so `resolve_pdf_crops` must also apply the
         // precomputed crop size to a boundsless frame after linking.
         let idml = rewrite_spreads_xml(&idml, |xml| {
@@ -1227,9 +1227,9 @@ mod tests {
         let imported = import(&idml, Some(&dir.path().join("x.idml"))).unwrap();
         assert_eq!(imported.assets.len(), 1);
         let asset = imported.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Linked);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Linked);
         assert!(asset.data.embedded_bytes().is_none());
-        assert_eq!(asset.pdf_crop, designcraft_doc::PdfCrop::Trim);
+        assert_eq!(asset.pdf_crop, snipedesign_doc::PdfCrop::Trim);
         let shown = asset.shown_box().expect("linked PDF trim crop must be resolved");
         let want = [9.0 / 630.0, 9.0 / 810.0, 621.0 / 630.0, 801.0 / 810.0];
         assert!(shown.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-4), "{shown:?}");
@@ -1245,8 +1245,8 @@ mod tests {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("Links").join("illustrations").join("logo.png");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let linked_png = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![200; 16] }.to_png();
-        let embedded_png = designcraft_render::Rendered { width: 4, height: 4, pixels: vec![40; 64] }.to_png();
+        let linked_png = snipedesign_render::Rendered { width: 2, height: 2, pixels: vec![200; 16] }.to_png();
+        let embedded_png = snipedesign_render::Rendered { width: 4, height: 4, pixels: vec![40; 64] }.to_png();
         std::fs::write(&path, &linked_png).unwrap();
 
         let author_uri = r"C:\original-computer\project\Links\illustrations\logo.png";
@@ -1262,7 +1262,7 @@ mod tests {
             Ok(Value::Null)
         })
         .unwrap();
-        let idml = designcraft_idml::export_idml_with(&src.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: true });
+        let idml = snipedesign_idml::export_idml_with(&src.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: true });
         // Strip only the second <Contents> element so the embedded graphic appears first and still
         // shares its LinkResourceURI with the later linked placement.
         let idml = rewrite_spreads_xml(&idml, |xml| {
@@ -1275,8 +1275,8 @@ mod tests {
         let doc = import(&idml, Some(&dir.path().join("x.idml"))).unwrap();
         assert_eq!(doc.assets.len(), 2);
         let resolved = std::path::absolute(&path).unwrap().to_string_lossy().into_owned();
-        let embedded = doc.assets.values().find(|a| a.storage == designcraft_doc::Storage::Embedded).unwrap();
-        let linked = doc.assets.values().find(|a| a.storage == designcraft_doc::Storage::Linked).unwrap();
+        let embedded = doc.assets.values().find(|a| a.storage == snipedesign_doc::Storage::Embedded).unwrap();
+        let linked = doc.assets.values().find(|a| a.storage == snipedesign_doc::Storage::Linked).unwrap();
         assert_eq!(embedded.link.as_deref(), Some(resolved.as_str()));
         assert!(embedded.proxy.is_none());
         assert_eq!(embedded.data.embedded_bytes().map(|b| (**b).as_slice()), Some(embedded_png.as_slice()));
@@ -1301,14 +1301,14 @@ mod tests {
         for x in [0, 50, 100, 150] {
             src.execute("edit.deselectAll", &json!({})).unwrap();
             let placed = src.execute("file.place", &json!({"path": pdf_path, "x": x, "y": 0})).unwrap();
-            let item_id = designcraft_doc::ItemId(placed["id"].as_u64().unwrap());
+            let item_id = snipedesign_doc::ItemId(placed["id"].as_u64().unwrap());
             // Give each placement a distinct initial AssetId so the test configures all 4 links/pages/crops.
             src.edit(|doc, _| {
-                let mut asset = (*doc.assets[&designcraft_doc::AssetId(placed["asset"].as_u64().unwrap())]).clone();
-                asset.id = designcraft_doc::AssetId(doc.alloc());
+                let mut asset = (*doc.assets[&snipedesign_doc::AssetId(placed["asset"].as_u64().unwrap())]).clone();
+                asset.id = snipedesign_doc::AssetId(doc.alloc());
                 let new_aid = asset.id;
                 doc.assets.insert(new_aid, Arc::new(asset));
-                if let Some(designcraft_doc::Content::Graphic(g)) = doc.item_mut(item_id).map(|i| &mut i.content) {
+                if let Some(snipedesign_doc::Content::Graphic(g)) = doc.item_mut(item_id).map(|i| &mut i.content) {
                     g.asset = new_aid;
                 }
                 ids.push(new_aid);
@@ -1318,10 +1318,10 @@ mod tests {
         }
         src.edit(|doc, _| {
             let specs = [
-                (ids[0], "/author/Links/insert.pdf", 0, designcraft_doc::PdfCrop::Trim),
-                (ids[1], "Links/insert.pdf", 0, designcraft_doc::PdfCrop::Trim),
-                (ids[2], "Links/insert.pdf", 1, designcraft_doc::PdfCrop::Trim),
-                (ids[3], "Links/insert.pdf", 0, designcraft_doc::PdfCrop::Media),
+                (ids[0], "/author/Links/insert.pdf", 0, snipedesign_doc::PdfCrop::Trim),
+                (ids[1], "Links/insert.pdf", 0, snipedesign_doc::PdfCrop::Trim),
+                (ids[2], "Links/insert.pdf", 1, snipedesign_doc::PdfCrop::Trim),
+                (ids[3], "Links/insert.pdf", 0, snipedesign_doc::PdfCrop::Media),
             ];
             for (aid, link, page, crop) in specs {
                 let asset = Arc::make_mut(doc.assets.get_mut(&aid).unwrap());
@@ -1332,14 +1332,14 @@ mod tests {
             Ok(Value::Null)
         })
         .unwrap();
-        let idml = designcraft_idml::export_idml_with(&src.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: false });
+        let idml = snipedesign_idml::export_idml_with(&src.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: false });
         let imported = import(&idml, Some(&dir.path().join("x.idml"))).unwrap();
 
         // Both URI spellings of page 1 Trim deduplicate once resolved to the same path; page 2 and
         // Media stay distinct assets, and all 3 share one SourceKey and content hash.
         assert_eq!(imported.placed_items().len(), 4);
         assert_eq!(imported.assets.len(), 3);
-        assert!(imported.assets.values().all(|a| a.storage == designcraft_doc::Storage::Linked));
+        assert!(imported.assets.values().all(|a| a.storage == snipedesign_doc::Storage::Linked));
         let keys: Vec<_> = imported.assets.values().map(|a| a.data.key()).collect();
         assert!(keys.windows(2).all(|w| w[0] == w[1]), "{keys:?}");
     }
@@ -1348,15 +1348,15 @@ mod tests {
     fn link_read_file_with_mints_fresh_source_key_when_reread_bytes_changed() {
         let dir = tempfile::TempDir::new().unwrap();
         let path = dir.path().join("photo.png");
-        let original = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![10; 16] }.to_png();
-        let modified = designcraft_render::Rendered { width: 2, height: 2, pixels: vec![200; 16] }.to_png();
+        let original = snipedesign_render::Rendered { width: 2, height: 2, pixels: vec![10; 16] }.to_png();
+        let modified = snipedesign_render::Rendered { width: 2, height: 2, pixels: vec![200; 16] }.to_png();
         std::fs::write(&path, &original).unwrap();
 
-        let make_asset = |bytes: &[u8]| designcraft_doc::Asset {
+        let make_asset = |bytes: &[u8]| snipedesign_doc::Asset {
             name: "photo.png".into(),
             mime: "image/png".into(),
             link: Some(path.to_str().unwrap().into()),
-            data: designcraft_doc::AssetData::embedded(bytes.to_vec()),
+            data: snipedesign_doc::AssetData::embedded(bytes.to_vec()),
             ..Default::default()
         };
 
@@ -1383,8 +1383,8 @@ mod tests {
 mod nested_layer_tests {
     use std::{io::Read, sync::Arc};
 
-    use designcraft_doc::{AnchoredObject, ItemId, SpreadRef, Story, StoryId, Table};
-    use designcraft_geom::Rect;
+    use snipedesign_doc::{AnchoredObject, ItemId, SpreadRef, Story, StoryId, Table};
+    use snipedesign_geom::Rect;
 
     use super::*;
 
@@ -1392,7 +1392,7 @@ mod nested_layer_tests {
     // nonempty hidden list and explicit all-on, so each needs a different embedded variant.
     /// Build a document with shared PDF assets in the requested text location.
     fn fixture(location: &str) -> (Session, ItemId, [ItemId; 2]) {
-        let pdf = designcraft_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
+        let pdf = snipedesign_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
         let mut session = Session::new();
         session.execute("file.new", &json!({})).unwrap();
         let placed = session.execute("file.place", &json!({"base64": base64_encode(&pdf), "name": "layers.pdf"})).unwrap();
@@ -1449,14 +1449,14 @@ mod nested_layer_tests {
         for (id, expected) in ids.into_iter().zip([states(false, true), states(true, true)]) {
             let item = copy.placed_items().into_iter().find(|i| i.id == id).unwrap();
             let asset = &copy.assets[&item.graphic().unwrap().asset];
-            assert_eq!(designcraft_render::pdf_layers(&asset.data.load().unwrap()), expected, "{location}: placement {id}");
+            assert_eq!(snipedesign_render::pdf_layers(&asset.data.load().unwrap()), expected, "{location}: placement {id}");
             assert_ne!(asset.id, original_asset);
             assert!(asset.link.is_none());
             assert!(!item.pdf_layer_override && item.pdf_hidden_layers.is_empty());
         }
         assert_eq!(copy.item(control).unwrap().graphic().unwrap().asset, original_asset);
         assert!(Arc::ptr_eq(&copy.assets[&original_asset], &source.assets[&original_asset]));
-        assert_eq!(designcraft_render::pdf_layers(&source.assets[&original_asset].data.load().unwrap()), states(true, false));
+        assert_eq!(snipedesign_render::pdf_layers(&source.assets[&original_asset].data.load().unwrap()), states(true, false));
         assert!(source.placed_items().into_iter().filter(|i| ids.contains(&i.id)).all(|i| i.has_pdf_layer_override()));
     }
 
@@ -1465,12 +1465,12 @@ mod nested_layer_tests {
         let original = session.doc().unwrap().doc.clone();
         let result = session.execute("file.exportIdml", &json!({})).unwrap();
         let bytes = base64_decode(result["base64"].as_str().unwrap());
-        let imported = designcraft_idml::import_idml(&bytes).unwrap();
+        let imported = snipedesign_idml::import_idml(&bytes).unwrap();
         let mut roundtrip: Vec<_> = imported
             .assets
             .values()
-            .filter(|a| designcraft_render::is_pdf(&a.data.load().unwrap()))
-            .map(|a| designcraft_render::pdf_layers(&a.data.load().unwrap()))
+            .filter(|a| snipedesign_render::is_pdf(&a.data.load().unwrap()))
+            .map(|a| snipedesign_render::pdf_layers(&a.data.load().unwrap()))
             .collect();
         let mut expected = vec![states(true, false), states(false, true), states(true, true)];
         roundtrip.sort();
@@ -1487,8 +1487,8 @@ mod nested_layer_tests {
             entry.read_to_string(&mut xml).unwrap();
             for cdata in xml.split("<![CDATA[").skip(1) {
                 let data = base64_decode(cdata.split("]]>").next().unwrap());
-                if designcraft_render::is_pdf(&data) {
-                    actual.push(designcraft_render::pdf_layers(&data));
+                if snipedesign_render::is_pdf(&data) {
+                    actual.push(snipedesign_render::pdf_layers(&data));
                 }
             }
         }
@@ -1532,7 +1532,7 @@ mod nested_layer_tests {
     /// Verify an anchored PDF copy preserves its layer choice through IDML export.
     #[test]
     fn duplicated_frame_keeps_its_anchored_pdf_choice_in_idml() {
-        let pdf = designcraft_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
+        let pdf = snipedesign_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let placed = s.execute("file.place", &json!({"base64": base64_encode(&pdf), "name": "layers.pdf"})).unwrap();
@@ -1555,12 +1555,12 @@ mod nested_layer_tests {
         assert!(with_choice.contains(&chosen) && with_choice[0] != with_choice[1], "{with_choice:?}");
         doc.check().unwrap();
         let result = s.execute("file.exportIdml", &json!({})).unwrap();
-        let imported = designcraft_idml::import_idml(&base64_decode(result["base64"].as_str().unwrap())).unwrap();
+        let imported = snipedesign_idml::import_idml(&base64_decode(result["base64"].as_str().unwrap())).unwrap();
         let mut layers: Vec<_> = imported
             .assets
             .values()
-            .filter(|a| designcraft_render::is_pdf(&a.data.load().unwrap()))
-            .map(|a| designcraft_render::pdf_layers(&a.data.load().unwrap()))
+            .filter(|a| snipedesign_render::is_pdf(&a.data.load().unwrap()))
+            .map(|a| snipedesign_render::pdf_layers(&a.data.load().unwrap()))
             .collect();
         layers.sort();
         assert_eq!(layers, vec![states(false, true), states(true, false)]);
@@ -1573,7 +1573,7 @@ mod nested_layer_tests {
     fn shared_id_with_divergent_pdf_choices_is_rejected() {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let pdf = designcraft_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
+        let pdf = snipedesign_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
         let placed = s.execute("file.place", &json!({"base64": base64_encode(&pdf), "name": "layers.pdf"})).unwrap();
         let control = ItemId(placed["id"].as_u64().unwrap());
         let (frame, anchored) = {
@@ -1615,7 +1615,7 @@ mod nested_layer_tests {
     fn shared_id_with_different_pdf_assets_is_rejected() {
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let pdf = designcraft_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
+        let pdf = snipedesign_render::pdf_hide_layers(&super::super::pdflayers::tests::two_layer_pdf(), &["Red".into()]).unwrap();
         let a = s.execute("file.place", &json!({"base64": base64_encode(&pdf), "name": "a.pdf"})).unwrap()["id"].as_u64().unwrap();
         s.execute("object.layerOptions", &json!({"ids": [a], "hidden": ["Blue"]})).unwrap();
         let f = s.execute("frame.create", &json!({"rect": [72, 72, 400, 400], "content": "text", "text": "Hello"})).unwrap()["id"].as_u64().unwrap();

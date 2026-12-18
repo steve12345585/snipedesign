@@ -3,12 +3,12 @@
 
 use std::collections::BTreeSet;
 
-use designcraft_compose::{ComposeOptions, compose_story};
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Align, Document, ParaAttrs, ParaFormat, SpreadRef, TextDirection};
-use designcraft_fonts::FontDb;
-use designcraft_fonts::testing::font_mapping;
-use designcraft_geom::Rect;
+use snipedesign_compose::{ComposeOptions, compose_story};
+use snipedesign_doc::build::NewDocument;
+use snipedesign_doc::{Align, Document, ParaAttrs, ParaFormat, SpreadRef, TextDirection};
+use snipedesign_fonts::FontDb;
+use snipedesign_fonts::testing::font_mapping;
+use snipedesign_geom::Rect;
 
 const FAMILY: &str = "DC Kashida Rules";
 

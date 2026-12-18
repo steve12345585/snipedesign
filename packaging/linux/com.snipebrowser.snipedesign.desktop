@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SnipeDesign
+GenericName=Page Layout
+Comment=Lay out magazines, books and print documents
+Exec=snipedesign %F
+TryExec=snipedesign
+Icon=com.snipebrowser.snipedesign
+Terminal=false
+StartupNotify=true
+StartupWMClass=com.snipebrowser.snipedesign
+Categories=Graphics;Publishing;
+MimeType=application/x-snipedesign;application/vnd.adobe.indesign-idml-package;
+Keywords=layout;page;desktop publishing;dtp;magazine;book;indesign;idml;typesetting;

@@ -1,13 +1,13 @@
 # Control protocol
 
-Start the app with `--control <port>` (or `DESIGNCRAFT_CONTROL_PORT`). The server listens on
+Start the app with `--control <port>` (or `SNIPEDESIGN_CONTROL_PORT`). The server listens on
 `127.0.0.1` only and speaks JSON lines: one request object per line, one reply per line.
 
-For an isolated native test profile, set `DESIGNCRAFT_CONFIG_DIR` to a dedicated directory before
+For an isolated native test profile, set `SNIPEDESIGN_CONFIG_DIR` to a dedicated directory before
 launch. UI/engine preferences and the `Recovery` directory then live under that root. An unset
-override preserves the usual platform paths (or `DesignCraftData` next to the executable when a
+override preserves the usual platform paths (or `SnipeDesignData` next to the executable when a
 `portable.txt` sits there); an explicitly empty override disables those paths.
-`DESIGNCRAFT_NO_PREFS` still disables preference reads/writes independently of recovery.
+`SNIPEDESIGN_NO_PREFS` still disables preference reads/writes independently of recovery.
 
 Control pointer and key input is queued across native frames. After a drag, wait for both the
 expected document state and `document.inspect.canUndo` before testing undo; an object can appear
@@ -23,16 +23,16 @@ an object without `method`, invalid UTF-8, and a line longer than 4 MiB. An HTTP
 web page's cross-origin `fetch` to `127.0.0.1:<port>`) therefore can't smuggle a command in its body:
 its request line is rejected first. At most 16 connections are served at once; further ones get an error
 line and are closed. Clients that get an error reply should reconnect. The port has no authentication,
-so only enable it while you use it. Transport: `apps/designcraft/src/control_server.rs`.
+so only enable it while you use it. Transport: `apps/snipedesign/src/control_server.rs`.
 
-**The agents channel.** While agents may use DesignCraft (*Preferences › AI Agents › Let AI agents use this window*;
+**The agents channel.** While agents may use SnipeDesign (*Preferences › AI Agents › Let AI agents use this window*;
 with the suite's AI-MCP flag, the ArtCraft Launcher's switch instead), the window also serves the same methods on a
-second loopback port, for agents (plain `designcraft-cli mcp`, [mcp.md](mcp.md#in-the-open-designcraft-window)).
+second loopback port, for agents (plain `snipedesign-cli mcp`, [mcp.md](mcp.md#in-the-open-snipedesign-window)).
 That port is the shared Craft server (`craft_automation::agents::AgentLink`): each connection must sign in first
 with the challenge handshake (`auth.challenge {clientNonce}` answered with `{serverNonce, serverProof}`, then
 `auth {proof}`) against the token in `agent-control.token` in the settings folder; `agent-connection.json` beside it
 names the port and the app's process id. A request line there is at most 1 MiB and a reply at most 8 MiB. Every
-request on it runs inside the agent folders (by default `Documents/ArtCraft/Agents/DesignCraft`): a file it reads or
+request on it runs inside the agent folders (by default `Documents/ArtCraft/Agents/SnipeDesign`): a file it reads or
 writes elsewhere is refused (fixed paths that are not agent input, such as the installed fonts `file.package` copies,
 are not checked; the package it writes is), as is input it queues that would, and it can't change the agent settings
 (`app.agentSettings`, Preferences). A window started with `--control` doesn't open the agents channel.
@@ -76,9 +76,9 @@ Data merge runs through `engine.execute` like any command: `data.source.select`,
 `.remove`, `data.options`, `data.preview` / `data.preview.stop`, `data.merge`. `data.merge` creates and activates a new
 merged document; the template stays as it was ([agents.md](agents.md#data-merge)).
 
-Headless window screenshots (locked screen, hidden window): `cargo run -p designcraft-ui-egui --example ui_shot -- script.jsonl`, where each line is one of the requests above, `{"shot": "/abs/out.png"}` or `{"steps": n}` (renders the whole UI offscreen with wgpu).
+Headless window screenshots (locked screen, hidden window): `cargo run -p snipedesign-ui-egui --example ui_shot -- script.jsonl`, where each line is one of the requests above, `{"shot": "/abs/out.png"}` or `{"steps": n}` (renders the whole UI offscreen with wgpu).
 
-The MCP server (`designcraft-cli mcp`) wraps the same methods for Claude and other agents.
+The MCP server (`snipedesign-cli mcp`) wraps the same methods for Claude and other agents.
 
 ### Click and drag limits
 
@@ -160,7 +160,7 @@ read as `anchor`.
   `move {target, zone?, before?}`, `setStackOpen {open}`, `resizeStack {height}` and
   `resizeSplit {path, size}`, with `rect` as `[x, y, width, height]`.
 - `window.panel.window` (a panel into or out of its own window) and `window.workspace.lock` are
-  not available in DesignCraft and return an error.
+  not available in SnipeDesign and return an error.
 - `window.collapseToIcons` collapses every dock column to icons.
 
 Panel IDs are stable across themes. Invalid IDs, non-finite or invalid geometry, and

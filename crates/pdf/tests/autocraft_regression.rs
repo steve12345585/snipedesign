@@ -1,10 +1,10 @@
 //! Tagged PDF export: a link annotation on text is in the structure tree, in its paragraph.
 
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, Hyperlink, HyperlinkDest, HyperlinkSource, ParaFormat, SpreadRef};
-use designcraft_geom::Rect;
-use designcraft_pdf::{PdfOptions, export_pdf};
+use snipedesign_compose::Cache;
+use snipedesign_doc::build::NewDocument;
+use snipedesign_doc::{Document, Hyperlink, HyperlinkDest, HyperlinkSource, ParaFormat, SpreadRef};
+use snipedesign_geom::Rect;
+use snipedesign_pdf::{PdfOptions, export_pdf};
 
 /// The PDF's text with all whitespace removed, so that keys and values read as `/S/Link`.
 fn squeezed(tagged: bool) -> String {

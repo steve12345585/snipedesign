@@ -2,18 +2,18 @@
 
 use serde_json::{Value, json};
 
-/// The app's slug on getartcraft.com and GitHub.
-pub const APP: &str = "designcraft";
+/// The app's slug on snipebrowser.com and GitHub.
+pub const APP: &str = "snipedesign";
 /// The ArtCraft community Discord.
-pub const DISCORD: &str = "https://discord.gg/artcraft";
+pub const DISCORD: &str = "https://discord.gg/vs3eh5YhX";
 /// The ArtCraft website.
-pub const WEBSITE: &str = "https://getartcraft.com";
-/// DesignCraft's page on the ArtCraft website.
-pub const APP_PAGE: &str = "https://getartcraft.com/apps/designcraft";
-/// DesignCraft's source repository.
-pub const GITHUB: &str = "https://github.com/storytold/designcraft";
+pub const WEBSITE: &str = "https://snipebrowser.com";
+/// SnipeDesign's page on the ArtCraft website.
+pub const APP_PAGE: &str = "https://snipebrowser.com";
+/// SnipeDesign's source repository.
+pub const GITHUB: &str = "https://github.com/steve12345585/snipedesign";
 /// Where to report bugs and request features.
-pub const ISSUES: &str = "https://github.com/storytold/designcraft/issues";
+pub const ISSUES: &str = "https://github.com/steve12345585/snipedesign/issues";
 
 /// All links as JSON (the `app.links` command).
 pub fn all() -> Value {

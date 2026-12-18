@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::test_window::{self, wheel};
 
 fn window(selected: bool, size: egui::Vec2) -> egui_kittest::Harness<'static, test_window::Window> {
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Advanced"})).unwrap();
@@ -101,11 +101,11 @@ fn a_narrow_window_scrolls_the_control_bar_to_the_alignment_controls() {
     );
 }
 
-const VJUST_LABELS: [(designcraft_doc::VerticalJustification, &str); 4] = [
-    (designcraft_doc::VerticalJustification::Top, "Align Top"),
-    (designcraft_doc::VerticalJustification::Center, "Align Center"),
-    (designcraft_doc::VerticalJustification::Bottom, "Align Bottom"),
-    (designcraft_doc::VerticalJustification::Justify, "Justify Vertically"),
+const VJUST_LABELS: [(snipedesign_doc::VerticalJustification, &str); 4] = [
+    (snipedesign_doc::VerticalJustification::Top, "Align Top"),
+    (snipedesign_doc::VerticalJustification::Center, "Align Center"),
+    (snipedesign_doc::VerticalJustification::Bottom, "Align Bottom"),
+    (snipedesign_doc::VerticalJustification::Justify, "Justify Vertically"),
 ];
 
 fn vjust_button<'a>(h: &'a egui_kittest::Harness<'static, test_window::Window>, label: &'a str) -> Option<egui_kittest::Node<'a>> {
@@ -113,15 +113,15 @@ fn vjust_button<'a>(h: &'a egui_kittest::Harness<'static, test_window::Window>, 
     h.query_all_by_label(label).find(|n| n.accesskit_node().role() == Role::Button && bar.contains(n.rect().center()))
 }
 
-fn frame_vj(h: &egui_kittest::Harness<'static, test_window::Window>, id: u64) -> designcraft_doc::VerticalJustification {
-    h.state().app.session.active().unwrap().doc.item(designcraft_doc::ItemId(id)).unwrap().text_frame().unwrap().options.vertical_justification
+fn frame_vj(h: &egui_kittest::Harness<'static, test_window::Window>, id: u64) -> snipedesign_doc::VerticalJustification {
+    h.state().app.session.active().unwrap().doc.item(snipedesign_doc::ItemId(id)).unwrap().text_frame().unwrap().options.vertical_justification
 }
 
 fn undo_steps(h: &egui_kittest::Harness<'static, test_window::Window>) -> usize {
     h.state().app.session.active().unwrap().history.undo.len()
 }
 
-fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, active: Option<designcraft_doc::VerticalJustification>) {
+fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, active: Option<snipedesign_doc::VerticalJustification>) {
     use egui::accesskit::Toggled;
     for (vj, label) in VJUST_LABELS {
         let btn = vjust_button(h, label).unwrap_or_else(|| panic!("missing {label:?} button in Control bar"));
@@ -135,9 +135,9 @@ fn assert_vjust_states(h: &egui_kittest::Harness<'static, test_window::Window>, 
 /// keyboard in one undo step without duplicating steps on re-click, and reflects undo.
 #[test]
 fn control_bar_vertical_justification_sets_frame_and_exposes_state() {
-    use designcraft_doc::VerticalJustification;
+    use snipedesign_doc::VerticalJustification;
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Essentials Classic"})).unwrap();
@@ -204,9 +204,9 @@ fn control_bar_vertical_justification_sets_frame_and_exposes_state() {
 /// mixed object selections in any order, and type-on-a-path frames hide the group.
 #[test]
 fn control_bar_vertical_justification_handles_multi_select_and_hides_when_inapplicable() {
-    use designcraft_doc::VerticalJustification;
+    use snipedesign_doc::VerticalJustification;
 
-    let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
     app.ui.language = "en".into();
     app.run("file.new", json!({})).unwrap();
     app.run("window.workspace", json!({"name": "Essentials Classic"})).unwrap();

@@ -4,9 +4,9 @@
 use std::ops::Range;
 use std::sync::{Arc, Weak};
 
-use designcraft_compose::grep::{Grep, GrepOptions, translate_literal_replacement, translate_replacement};
-use designcraft_doc::story::floor_char_boundary;
-use designcraft_doc::{CellAddr, Document, Selection, Story, StoryId, Styles, TextSel};
+use snipedesign_compose::grep::{Grep, GrepOptions, translate_literal_replacement, translate_replacement};
+use snipedesign_doc::story::floor_char_boundary;
+use snipedesign_doc::{CellAddr, Document, Selection, Story, StoryId, Styles, TextSel};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, bool_or, cmd, has_doc, str_param};
@@ -21,7 +21,7 @@ pub fn specs() -> Vec<CommandSpec> {
             let ids = find_objects(&s.doc()?.doc, p);
             if p.get("select").and_then(Value::as_bool).unwrap_or(true) && !ids.is_empty() {
                 let st = s.doc_mut()?;
-                st.selection = designcraft_doc::Selection::items(ids.clone());
+                st.selection = snipedesign_doc::Selection::items(ids.clone());
                 st.bump_revision();
             }
             Ok(json!({"ids": ids.iter().map(|i| i.0).collect::<Vec<_>>()}))
@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     for id in &ids {
                         let Some(it) = d.item_mut(*id) else { continue };
                         if let Some(f) = ch.get("fill").and_then(Value::as_str) {
-                            it.fill = designcraft_doc::Fill::swatch(f);
+                            it.fill = snipedesign_doc::Fill::swatch(f);
                         }
                         if let Some(c) = ch.get("stroke").and_then(Value::as_str) {
                             it.stroke.swatch = c.to_string();
@@ -78,7 +78,7 @@ pub fn specs() -> Vec<CommandSpec> {
 
 /// Translate text-search metacharacters (`^p`, `^n`, `^t`, `^^`…) to our story encoding in one pass.
 fn metachars(s: &str) -> String {
-    use designcraft_doc::story;
+    use snipedesign_doc::story;
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars();
     while let Some(ch) = chars.next() {
@@ -144,7 +144,7 @@ fn metachars(s: &str) -> String {
     out
 }
 
-/// The search pattern: GREP (in the documents' dialect, see `designcraft_compose::grep`) or
+/// The search pattern: GREP (in the documents' dialect, see `snipedesign_compose::grep`) or
 /// literal text with metacharacters.
 fn build(p: &Value) -> Result<Grep> {
     let f = str_param(p, "find").ok_or_else(|| bad("find", "missing `find`"))?;
@@ -183,7 +183,7 @@ impl FindFormat {
         };
         // Only attributes text has, kept as the document writes them: `font_style` and
         // `fontStyle`, or 12 and 12.0, then find the same text. A null asks for nothing.
-        let mut known = designcraft_doc::CharAttrs::default();
+        let mut known = snipedesign_doc::CharAttrs::default();
         for (k, v) in chars.into_iter().flatten() {
             known.set_json(k, v).map_err(|e| bad("find", format!("findFormat: {e}")))?;
         }
@@ -370,7 +370,7 @@ impl Search {
             _ => {
                 let found = self.find_all(d, sid, cell, r, text, limit)?;
                 // Every match gets its own copy of the change: bounded before any is made.
-                let per_match = if rep.contains(designcraft_doc::is_break_char) { normalized_break_len(rep, Some('\n')) } else { rep.len() };
+                let per_match = if rep.contains(snipedesign_doc::is_break_char) { normalized_break_len(rep, Some('\n')) } else { rep.len() };
                 if found.len().saturating_mul(per_match) > MAX_CHANGE_BYTES {
                     return Err(bad(
                         "find.change",
@@ -386,12 +386,12 @@ impl Search {
 /// The most text one Change All may put into a story: the matches times the change's length.
 const MAX_CHANGE_BYTES: usize = 64 << 20;
 
-/// Byte length of `text` after [`designcraft_doc::end_paragraphs_at_breaks`] with following char `next`.
+/// Byte length of `text` after [`snipedesign_doc::end_paragraphs_at_breaks`] with following char `next`.
 fn normalized_break_len(text: &str, next: Option<char>) -> usize {
     let mut extra = 0usize;
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
-        if designcraft_doc::is_break_char(c) && chars.peek().copied().or(next) != Some('\n') {
+        if snipedesign_doc::is_break_char(c) && chars.peek().copied().or(next) != Some('\n') {
             extra += 1;
         }
     }
@@ -406,7 +406,7 @@ fn check_normalized_budget(story_text: &str, edits: &[(Range<usize>, String)], m
     let mut tail_first = None;
     for (range, new) in edits.iter().rev() {
         let next = if range.end < tail_start { story_text.get(range.end..tail_start).and_then(|t| t.chars().next()) } else { tail_first };
-        let len = if new.contains(designcraft_doc::is_break_char) { normalized_break_len(new, next) } else { new.len() };
+        let len = if new.contains(snipedesign_doc::is_break_char) { normalized_break_len(new, next) } else { new.len() };
         total = total.saturating_add(len);
         if total > max_bytes {
             return Err(bad("find.change", format!("the replacements would put more than {max_bytes} bytes in")));
@@ -665,7 +665,7 @@ fn replacement(p: &Value, has_pattern: bool) -> String {
 }
 
 /// Repair byte validity of a text selection once against the final story, without remapping valid offsets.
-fn repair_selection(t: &mut designcraft_doc::TextSel, st: &designcraft_doc::Story) {
+fn repair_selection(t: &mut snipedesign_doc::TextSel, st: &snipedesign_doc::Story) {
     let range = t.range();
     let start = floor_char_boundary(&st.text, range.start);
     let mut end = range.end.min(st.len());
@@ -679,8 +679,8 @@ fn repair_selection(t: &mut designcraft_doc::TextSel, st: &designcraft_doc::Stor
 }
 
 /// The character overrides a Change applies to every replacement, from its `attrs` object.
-fn char_overrides(attrs: Option<&Value>) -> Result<designcraft_doc::CharAttrs> {
-    let mut over = designcraft_doc::CharAttrs::default();
+fn char_overrides(attrs: Option<&Value>) -> Result<snipedesign_doc::CharAttrs> {
+    let mut over = snipedesign_doc::CharAttrs::default();
     if let Some(o) = attrs.and_then(Value::as_object) {
         for (k, v) in o {
             over.set_json(k, v).map_err(|e| bad("find.change", e))?;
@@ -778,8 +778,8 @@ fn change(s: &mut Session, p: &Value) -> Result<Value> {
                     range.clone()
                 } else {
                     // A column, frame or page break ends its paragraph (story.rs contract).
-                    if new.contains(designcraft_doc::is_break_char) {
-                        *new = designcraft_doc::end_paragraphs_at_breaks(new, st.text.get(range.end..).and_then(|t| t.chars().next()));
+                    if new.contains(snipedesign_doc::is_break_char) {
+                        *new = snipedesign_doc::end_paragraphs_at_breaks(new, st.text.get(range.end..).and_then(|t| t.chars().next()));
                     }
                     st.replace(range.clone(), new);
                     range.start..range.start + new.len()
@@ -890,8 +890,8 @@ fn find_next(s: &mut Session, p: &Value) -> Result<Value> {
 mod tests;
 
 /// Objects matching Find/Change › Object criteria, in document order (nested ones included).
-fn find_objects(d: &designcraft_doc::Document, p: &Value) -> Vec<designcraft_doc::ItemId> {
-    use designcraft_doc::{Content, Shape};
+fn find_objects(d: &snipedesign_doc::Document, p: &Value) -> Vec<snipedesign_doc::ItemId> {
+    use snipedesign_doc::{Content, Shape};
     let fill = str_param(p, "fill");
     let stroke = str_param(p, "stroke");
     let weight = p.get("strokeWeight").and_then(Value::as_f64);
@@ -949,7 +949,7 @@ Two
 Three"}),
             )
             .unwrap();
-        let sid = designcraft_doc::StoryId(r["story"].as_u64().unwrap());
+        let sid = snipedesign_doc::StoryId(r["story"].as_u64().unwrap());
         s.execute("style.paragraph.create", &json!({"name": "Method"})).unwrap();
         let r = s.execute("find.change", &json!({"find": "^", "change": "", "grep": true, "paraStyle": "Method"})).unwrap();
         assert_eq!(r["count"], 3);

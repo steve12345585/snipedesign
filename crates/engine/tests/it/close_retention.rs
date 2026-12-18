@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::StoryId;
-use designcraft_engine::Session;
+use snipedesign_doc::StoryId;
+use snipedesign_engine::Session;
 use serde_json::json;
 
 fn text_document(s: &mut Session, title: &str) -> StoryId {

@@ -4,7 +4,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-const REPO: &str = "https://github.com/storytold/craft-libs";
+const REPO: &str = "https://github.com/steve12345585/snipe-libs";
 const PACKAGES: &[(&str, &str)] = &[
     ("craft-pdf", "0.1.0"),
     ("krilla", "0.8.2"),
@@ -82,7 +82,7 @@ mod tests {
 
     /// The synthetic resolution: every reader package, and the framework, from one craft-libs commit.
     const SOURCE: &str =
-        "git+https://github.com/storytold/craft-libs?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
+        "git+https://github.com/steve12345585/snipe-libs?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
 
     fn metadata() -> Value {
         let mut packages: Vec<Value> = PACKAGES
@@ -148,7 +148,7 @@ mod tests {
         let mut other = m["packages"].as_array().unwrap()[0].clone();
         other["id"] = json!("craft-ui-2");
         other["source"] = json!(
-            "git+https://github.com/storytold/craft-libs?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffffffffffffffffffffffffffffffffffff"
+            "git+https://github.com/steve12345585/snipe-libs?rev=ffffffffffffffffffffffffffffffffffffffff#ffffffffffffffffffffffffffffffffffffffff"
         );
         // A second craft-ui from another commit is not a single anchor.
         other["name"] = json!("craft-ui");
@@ -156,14 +156,14 @@ mod tests {
         assert!(framework_source(&m).is_err(), "two framework sources are an error");
         // The readers must come from the framework's commit, not another branch.
         let mut m = metadata();
-        m["packages"][1]["source"] = json!("git+https://github.com/storytold/craft-libs?branch=main#other");
+        m["packages"][1]["source"] = json!("git+https://github.com/steve12345585/snipe-libs?branch=main#other");
         assert!(validate(&m, SOURCE).is_err());
     }
 
     #[test]
     fn rejects_facade_revision_drift_and_malformed_metadata() {
         let mut m = metadata();
-        m["packages"][0]["source"] = json!("git+https://github.com/storytold/craft-libs?branch=main#other");
+        m["packages"][0]["source"] = json!("git+https://github.com/steve12345585/snipe-libs?branch=main#other");
         assert!(validate(&m, SOURCE).is_err());
         assert!(validate(&json!({}), SOURCE).is_err());
     }

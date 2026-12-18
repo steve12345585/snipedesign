@@ -1,4 +1,4 @@
-use designcraft_doc::GraphicLayerOptions;
+use snipedesign_doc::GraphicLayerOptions;
 
 fn options(layers: &[&[(&str, &str)]]) -> GraphicLayerOptions {
     let layer = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();

@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use designcraft_doc::numbering::NumberStarts;
-use designcraft_doc::{Document, Story, StoryId, XREF_MARK, xref};
+use snipedesign_doc::numbering::NumberStarts;
+use snipedesign_doc::{Document, Story, StoryId, XREF_MARK, xref};
 
 use crate::ComposedStory;
 

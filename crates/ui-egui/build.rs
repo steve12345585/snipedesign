@@ -5,7 +5,7 @@
 //!   entry is verified.
 //! - contributors/people.toml: the names people chose for themselves. A name is used only when the
 //!   JSON says the entry was verified (`people_entry`).
-//! - `CRAFT_I18N_DIR`: optional absolute path to a `storytold/craft-i18n` checkout. Unset, the
+//! - `CRAFT_I18N_DIR`: optional absolute path to a `steve12345585/Snipe-i18n` checkout. Unset, the
 //!   generated `CRAFT_I18N` table is empty and the app falls back to its built-in tables/English;
 //!   with `CRAFT_I18N_REQUIRED=1`, a missing or invalid checkout is a build error.
 //!
@@ -33,10 +33,10 @@ fn main() {
     }
 }
 
-/// The DesignCraft catalog filename under `locales/<locale>/` in `storytold/craft-i18n`.
-const APP_CATALOG: &str = "designcraft.tsv";
+/// The SnipeDesign catalog filename under `locales/<locale>/` in `steve12345585/Snipe-i18n`.
+const APP_CATALOG: &str = "snipedesign.tsv";
 
-/// Generates `CRAFT_I18N` from `CRAFT_I18N_DIR` (`storytold/craft-i18n` checkout).
+/// Generates `CRAFT_I18N` from `CRAFT_I18N_DIR` (`steve12345585/Snipe-i18n` checkout).
 fn craft_i18n() -> String {
     println!("cargo::rerun-if-env-changed=CRAFT_I18N_DIR");
     println!("cargo::rerun-if-env-changed=CRAFT_I18N_REQUIRED");
@@ -58,7 +58,7 @@ fn craft_i18n() -> String {
             Vec::new()
         }
     };
-    let mut o = String::from("/// (locale, shared catalog, DesignCraft catalog), one entry per embedded locale; `\"\"` when absent.\n");
+    let mut o = String::from("/// (locale, shared catalog, SnipeDesign catalog), one entry per embedded locale; `\"\"` when absent.\n");
     o.push_str("pub static CRAFT_I18N: &craft_i18n::Embedded = &[\n");
     let mut sv_app = None;
     let mut sv_shared = None;
@@ -93,8 +93,8 @@ fn craft_i18n() -> String {
 
 type LocaleEntry = (String, Option<std::path::PathBuf>, Option<std::path::PathBuf>);
 
-/// Reads `locales/` under a `craft-i18n` checkout for locales that have `designcraft.tsv` (and
-/// `sv` if `common.tsv` is present before `designcraft.tsv` lands).
+/// Reads `locales/` under a `craft-i18n` checkout for locales that have `snipedesign.tsv` (and
+/// `sv` if `common.tsv` is present before `snipedesign.tsv` lands).
 fn locales(dir: &std::path::Path) -> Result<Vec<LocaleEntry>, String> {
     if !dir.is_absolute() {
         return Err(format!("{} is not an absolute path", dir.display()));

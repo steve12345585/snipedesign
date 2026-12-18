@@ -1,7 +1,7 @@
 use std::io::Write;
 
-use designcraft_doc::Story;
-use designcraft_textimport::import;
+use snipedesign_doc::Story;
+use snipedesign_textimport::import;
 
 const W: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
 

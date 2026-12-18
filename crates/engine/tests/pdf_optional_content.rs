@@ -7,8 +7,8 @@ mod fallback;
 #[path = "support/optional_content_xref.rs"]
 mod xref;
 
-use designcraft_compose::Cache;
-use designcraft_pdf::{PdfOptions, Standard, export_pdf, export_pdf_with_report};
+use snipedesign_compose::Cache;
+use snipedesign_pdf::{PdfOptions, Standard, export_pdf, export_pdf_with_report};
 use support::{catalog, document, fixture, painted};
 
 const DEFAULT: &str = "/BaseState/ON/OFF[6 3 R]";
@@ -48,7 +48,7 @@ fn pdfx_export_preserves_default_off_catalog() {
     let bytes = exported(DEFAULT, Standard::PdfX4);
 
     assert_eq!(catalog(&bytes), [("Hidden".into(), true), ("Shown".into(), false)]);
-    assert!(designcraft_pdf::check_pdfx4(&bytes).is_empty());
+    assert!(snipedesign_pdf::check_pdfx4(&bytes).is_empty());
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn pdfx_export_preserves_defaults_with_usage_applications() {
     let bytes = exported(USAGE_APPLICATIONS, Standard::PdfX4);
 
     assert_eq!(catalog(&bytes), [("Hidden".into(), true), ("Shown".into(), false)]);
-    assert!(designcraft_pdf::check_pdfx4(&bytes).is_empty());
+    assert!(snipedesign_pdf::check_pdfx4(&bytes).is_empty());
     assert_vector(&bytes);
     painted(&bytes, &[true, false]);
 }
@@ -102,7 +102,7 @@ fn pdfx_export_draws_groups_without_catalog_properties() {
     let bytes = export_pdf(&doc, &Cache::new(), &PdfOptions { standard: Standard::PdfX4, ..Default::default() }).unwrap();
 
     assert_eq!(catalog(&bytes), [("Hidden".into(), false), ("Shown".into(), false)]);
-    assert!(designcraft_pdf::check_pdfx4(&bytes).is_empty());
+    assert!(snipedesign_pdf::check_pdfx4(&bytes).is_empty());
     assert_vector(&bytes);
     painted(&bytes, &[true, true]);
 }
@@ -169,7 +169,7 @@ fn assert_vector(bytes: &[u8]) {
 
 #[test]
 fn layer_options_command_preserves_vector_overrides_in_plain_and_pdfx() {
-    use designcraft_engine::{
+    use snipedesign_engine::{
         Session,
         cmd::{base64_decode, base64_encode},
     };
@@ -197,7 +197,7 @@ fn exported_optional_content_survives_replacement_and_book_merge() {
     let doc = document(first.clone(), &[&[]]);
 
     let replaced = export_pdf(&doc, &Cache::new(), &PdfOptions::default()).unwrap();
-    let merged = designcraft_pdf::merge_pdfs(&[(first, vec![(100.0, 100.0)])], None).unwrap();
+    let merged = snipedesign_pdf::merge_pdfs(&[(first, vec![(100.0, 100.0)])], None).unwrap();
 
     for bytes in [replaced, merged] {
         assert_eq!(catalog(&bytes), [("Hidden".into(), true), ("Shown".into(), false)]);
@@ -208,9 +208,9 @@ fn exported_optional_content_survives_replacement_and_book_merge() {
 #[test]
 fn booklet_export_preserves_optional_content() {
     let doc = document(fixture(DEFAULT, "Hidden"), &[&[]]);
-    let options = designcraft_pdf::BookletOptions { kind: designcraft_pdf::BookletKind::TwoUpConsecutive, ..Default::default() };
+    let options = snipedesign_pdf::BookletOptions { kind: snipedesign_pdf::BookletKind::TwoUpConsecutive, ..Default::default() };
 
-    let report = designcraft_pdf::export_booklet(&doc, &Cache::new(), &options).unwrap();
+    let report = snipedesign_pdf::export_booklet(&doc, &Cache::new(), &options).unwrap();
 
     assert!(report.warnings.is_empty());
     assert_eq!(catalog(&report.bytes), [("Hidden".into(), true), ("Shown".into(), false)]);
@@ -237,11 +237,11 @@ fn source_xref_stream_preserves_layer_states() {
     painted(&bytes, &[true, false]);
 }
 
-fn with_indesign_layers(doc: &mut designcraft_doc::Document, layers: &[(&str, &str, &str)]) {
+fn with_indesign_layers(doc: &mut snipedesign_doc::Document, layers: &[(&str, &str, &str)]) {
     let spread = std::sync::Arc::make_mut(&mut doc.spreads[0]);
     for item in &mut spread.items {
-        if let designcraft_doc::Content::Graphic(g) = &mut std::sync::Arc::make_mut(item).content {
-            g.layer_options = Some(designcraft_doc::GraphicLayerOptions {
+        if let snipedesign_doc::Content::Graphic(g) = &mut std::sync::Arc::make_mut(item).content {
+            g.layer_options = Some(snipedesign_doc::GraphicLayerOptions {
                 layers: layers
                     .iter()
                     .map(|(name, original, current)| {
@@ -276,7 +276,7 @@ fn indesign_layers_missing_from_the_pdf_keep_the_defaults_and_warn() {
     with_indesign_layers(&mut doc, &[("$ID/Elsewhere", "true", "false")]);
     let report =
         export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard: Standard::None, created: Some(0), ..Default::default() }).unwrap();
-    assert!(report.warnings.iter().any(|w| w == designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
+    assert!(report.warnings.iter().any(|w| w == snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
     painted(&report.bytes, &[true, false]);
 }
 
@@ -309,9 +309,9 @@ fn indesign_layers_with_only_their_original_visibility_keep_it() {
     let mut doc = document(fixture(DEFAULT, "Hidden"), &[&[]]);
     let spread = std::sync::Arc::make_mut(&mut doc.spreads[0]);
     for item in &mut spread.items {
-        if let designcraft_doc::Content::Graphic(g) = &mut std::sync::Arc::make_mut(item).content {
+        if let snipedesign_doc::Content::Graphic(g) = &mut std::sync::Arc::make_mut(item).content {
             let layer = |kv: &[(&str, &str)]| kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-            g.layer_options = Some(designcraft_doc::GraphicLayerOptions {
+            g.layer_options = Some(snipedesign_doc::GraphicLayerOptions {
                 layers: vec![
                     layer(&[("Name", "$ID/Shown"), ("OriginalVisibility", "true"), ("CurrentVisibility", "false")]),
                     layer(&[("Name", "$ID/Hidden"), ("OriginalVisibility", "false")]),
@@ -335,7 +335,7 @@ fn indesign_choices_that_dont_cover_the_pdfs_hidden_layers_keep_the_defaults() {
         with_indesign_layers(&mut doc, layers);
         let report =
             export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard: Standard::None, created: Some(0), ..Default::default() }).unwrap();
-        assert!(report.warnings.iter().any(|w| w == designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{layers:?}: {:?}", report.warnings);
+        assert!(report.warnings.iter().any(|w| w == snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{layers:?}: {:?}", report.warnings);
         painted(&report.bytes, &[true, false]);
     }
 }
@@ -349,7 +349,7 @@ fn an_incomplete_choice_after_an_eligible_one_keeps_the_defaults() {
     let choices: [&[(&str, &str, &str)]; 2] = [&[("$ID/Shown", "true", "false"), ("$ID/Hidden", "false", "true")], &[("$ID/Shown", "true", "false")]];
     let spread = std::sync::Arc::make_mut(&mut doc.spreads[0]);
     let graphics = spread.items.iter_mut().filter_map(|item| match &mut std::sync::Arc::make_mut(item).content {
-        designcraft_doc::Content::Graphic(g) => Some(g),
+        snipedesign_doc::Content::Graphic(g) => Some(g),
         _ => None,
     });
     for (g, layers) in graphics.zip(choices) {
@@ -359,11 +359,11 @@ fn an_incomplete_choice_after_an_eligible_one_keeps_the_defaults() {
                 .map(|(k, v)| (k.to_string(), v.to_string()))
                 .collect()
         });
-        g.layer_options = Some(designcraft_doc::GraphicLayerOptions { layers: layers.collect(), ..Default::default() });
+        g.layer_options = Some(snipedesign_doc::GraphicLayerOptions { layers: layers.collect(), ..Default::default() });
     }
     let report =
         export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard: Standard::None, created: Some(0), ..Default::default() }).unwrap();
-    assert!(report.warnings.iter().any(|w| w == designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
+    assert!(report.warnings.iter().any(|w| w == snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
     painted(&report.bytes, &[false, true, true, false]);
 }
 
@@ -375,6 +375,6 @@ fn indesign_options_under_a_choice_of_its_own_warn() {
     with_indesign_layers(&mut doc, &[("$ID/Hidden", "false", "true")]);
     let report =
         export_pdf_with_report(&doc, &Cache::new(), &PdfOptions { standard: Standard::None, created: Some(0), ..Default::default() }).unwrap();
-    assert!(report.warnings.iter().any(|w| w == designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
+    assert!(report.warnings.iter().any(|w| w == snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING), "{:?}", report.warnings);
     painted(&report.bytes, &[false, true]);
 }

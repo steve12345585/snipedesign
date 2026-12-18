@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use designcraft_doc::StoryId;
-use designcraft_engine::Session;
-use designcraft_geom::Affine;
-use designcraft_render::RenderOptions;
-use designcraft_ui_egui::render_worker::Job;
+use snipedesign_doc::StoryId;
+use snipedesign_engine::Session;
+use snipedesign_geom::Affine;
+use snipedesign_render::RenderOptions;
+use snipedesign_ui_egui::render_worker::Job;
 use serde_json::json;
 
 #[test]

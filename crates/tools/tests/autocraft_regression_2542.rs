@@ -1,8 +1,8 @@
-use designcraft_compose::Cache;
-use designcraft_doc::build::NewDocument;
-use designcraft_doc::{Document, ParaFormat, Selection, SpreadRef};
-use designcraft_geom::{Point, Rect, Unit};
-use designcraft_tools::{CanvasLayout, Cursor, Mods, SnapView, ToolContext, create, thread};
+use snipedesign_compose::Cache;
+use snipedesign_doc::build::NewDocument;
+use snipedesign_doc::{Document, ParaFormat, Selection, SpreadRef};
+use snipedesign_geom::{Point, Rect, Unit};
+use snipedesign_tools::{CanvasLayout, Cursor, Mods, SnapView, ToolContext, create, thread};
 
 #[test]
 fn hovering_a_port_shows_the_loaded_text_cursor() {

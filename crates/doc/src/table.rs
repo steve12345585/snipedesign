@@ -85,7 +85,7 @@ mod tests {
         assert!(t.cells.len() <= MAX_TABLE_CELLS, "{} cells is within the budget", t.cells.len());
         assert_eq!(t.rows.len() * t.columns.len(), t.cells.len(), "the grid stays rectangular");
         // What it would have been: 25,000,000 cells at 1,360 bytes each.
-        assert!(25_000_000 * std::mem::size_of::<Cell>() > 30_000_000_000, "the size this test is about");
+        assert!(25_000_000u128 * std::mem::size_of::<Cell>() as u128 > 30_000_000_000u128, "the size this test is about");
         // Freed before the next large table, so the peak stays at one of them.
         drop(t);
 
@@ -376,8 +376,8 @@ mod tests {
         let back: Cell = serde_json::from_str(&serde_json::to_string(&cell).unwrap()).unwrap();
         assert_eq!(back.diagonal, diagonal);
         assert_eq!(back.blank_like().diagonal, diagonal, "new cells take the cell's formatting");
-        let r = designcraft_geom::Rect::new(10.0, 20.0, 110.0, 70.0);
-        let p = designcraft_geom::Point::new;
+        let r = snipedesign_geom::Rect::new(10.0, 20.0, 110.0, 70.0);
+        let p = snipedesign_geom::Point::new;
         let down = (p(10.0, 20.0), p(110.0, 70.0));
         let up = (p(110.0, 20.0), p(10.0, 70.0));
         for (lines, want) in [

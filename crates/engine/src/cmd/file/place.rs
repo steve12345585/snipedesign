@@ -32,7 +32,7 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
     {
         return Err(bad("file.place", "the frame is locked"));
     }
-    // A page of another layout (IDML or DesignCraft): its objects, as one group.
+    // A page of another layout (IDML or SnipeDesign): its objects, as one group.
     let format = craft_file_formats::detect(&name, &bytes);
     if matches!(format, Some(craft_file_formats::Format::Idml | craft_file_formats::Format::DesignCraft)) {
         return place_layout_page(s, p, &bytes, format);
@@ -43,7 +43,7 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
     let embed = p.get("embed").and_then(Value::as_bool) == Some(true);
     let document = document_of(s);
     // Video and sound: a media frame (Window › Interactive › Media).
-    if let Some(mime) = designcraft_doc::media_mime(&name) {
+    if let Some(mime) = snipedesign_doc::media_mime(&name) {
         let file = link.as_deref().map(|l| FileLink::of(std::path::Path::new(l), before));
         let mut asset = Asset { name, mime: mime.to_string(), ..Default::default() };
         let pending = give_placed(&mut asset, bytes, file, embed, document.as_deref());
@@ -52,7 +52,7 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(r);
     }
     // Text files (plain, Word, RTF) flow into frames.
-    if designcraft_textimport::is_text_file(&name) {
+    if snipedesign_textimport::is_text_file(&name) {
         return crate::cmd::place_text::place_text(s, p, &name, &bytes, link, before);
     }
     let want_w = p
@@ -69,13 +69,13 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
     let is_pdf =
         format == Some(craft_file_formats::Format::Pdf) || (format == Some(craft_file_formats::Format::Illustrator) && bytes.starts_with(b"%PDF"));
     if is_pdf {
-        designcraft_render::check_pdf_input_size(bytes.len()).map_err(|e| bad("file.place", e.to_string()))?;
+        snipedesign_render::check_pdf_input_size(bytes.len()).map_err(|e| bad("file.place", e.to_string()))?;
     }
     let pdf_page = match p.get("pdfPage").and_then(Value::as_u64) {
         Some(n) if is_pdf => {
             // A PDF compatible .ai the reader can't open has no page count to report: say it is
             // unreadable, as before pdfPage applied to .ai files, not "1 page(s)". Real PDFs keep their count of 1.
-            let count = match designcraft_render::pdf_page_count(&bytes) {
+            let count = match snipedesign_render::pdf_page_count(&bytes) {
                 Some(count) => count,
                 None if format == Some(craft_file_formats::Format::Illustrator) => return Err(bad("file.place", "unsupported or corrupt image")),
                 None => 1,
@@ -91,21 +91,21 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
         _ => 0,
     };
     let (pw, ph) = match pdf_page {
-        0 => designcraft_render::image_size(&bytes).ok_or_else(|| bad("file.place", "unsupported or corrupt image"))?,
-        n => designcraft_render::pdf_page_size(&bytes, n as usize)
+        0 => snipedesign_render::image_size(&bytes).ok_or_else(|| bad("file.place", "unsupported or corrupt image"))?,
+        n => snipedesign_render::pdf_page_size(&bytes, n as usize)
             .map(|(w, h)| (w.round().max(1.0) as u32, h.round().max(1.0) as u32))
             .ok_or_else(|| bad("file.place", "can't read that PDF page"))?,
     };
     // 72 ppi by default unless the file says otherwise; scale so it fits the page when huge. PDF pages
     // and SVGs keep their exact size: rounding it to whole points would stretch them unevenly.
-    let (nw, nh) = eps_size.or_else(|| designcraft_render::natural_size(&bytes, pdf_page as usize)).unwrap_or((pw as f64, ph as f64));
+    let (nw, nh) = eps_size.or_else(|| snipedesign_render::natural_size(&bytes, pdf_page as usize)).unwrap_or((pw as f64, ph as f64));
     // Image Import Options › Crop to: the graphic spans that box of the PDF page.
     let pdf_crop = match str_param(p, "pdfCrop") {
         Some(k) if is_pdf => PdfCrop::from_name(k)
             .ok_or_else(|| bad("file.place", format!("unknown pdfCrop `{k}` (crop, art, trim, bleed, media, contentVisible, contentAll)")))?,
         _ => PdfCrop::Crop,
     };
-    let mime = designcraft_render::image_mime(&bytes).to_string();
+    let mime = snipedesign_render::image_mime(&bytes).to_string();
     let file = link.as_deref().map(|l| FileLink::of(std::path::Path::new(l), before));
     let mut asset = Asset { page: pdf_page, name, mime, pixels: Some((pw, ph)), pdf_crop, ..Default::default() };
     // The graphic's natural size: the box in points (the whole page when the box can't be found,
@@ -131,7 +131,7 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
     });
     // `"spread": null` counts as omitted, like the other placement parameters.
     let spread = match p.get("spread") {
-        Some(Value::Null) => designcraft_doc::SpreadRef::Doc(0),
+        Some(Value::Null) => snipedesign_doc::SpreadRef::Doc(0),
         _ => crate::cmd::spread_param(p, "file.place")?,
     };
     let lid = s.doc()?.active_layer;
@@ -154,7 +154,7 @@ pub(super) fn file_place(s: &mut Session, p: &Value) -> Result<Value> {
             }
         };
         let id = if let Some(fid) = target_frame {
-            let it = d.item_mut(fid).ok_or(designcraft_doc::DocError::NoItem(fid))?;
+            let it = d.item_mut(fid).ok_or(snipedesign_doc::DocError::NoItem(fid))?;
             let r = it.inner_bounds();
             // Over the graphic it replaces, so the frame's crop and zoom carry over; else fill the
             // frame proportionally once. Auto-Fit stays off, so resizing the frame crops.
@@ -225,17 +225,17 @@ pub(crate) fn crop_pdf(a: &mut Asset) -> Option<(f64, f64)> {
 /// [`crop_pdf`] with `a`'s bytes, `bytes`, in hand.
 pub(crate) fn crop_pdf_from(a: &mut Asset, bytes: &[u8]) -> Option<(f64, f64)> {
     a.pdf_box = None;
-    if !crops_pdf(a) || !designcraft_render::is_pdf(bytes) {
+    if !crops_pdf(a) || !snipedesign_render::is_pdf(bytes) {
         return None;
     }
-    let (frac, size) = designcraft_render::pdf_crop_box_recorded(bytes, a.page as usize, a.pdf_crop, a.pdf_recorded_box)?;
+    let (frac, size) = snipedesign_render::pdf_crop_box_recorded(bytes, a.page as usize, a.pdf_crop, a.pdf_recorded_box)?;
     a.pdf_box = Some(frac);
     // A Bounding Box crop records the box it is drawn with, in the page's user space, as a package
     // records it ([`Asset::pdf_recorded_box`]): a recorded box that was taken stays as it was, and
     // otherwise the box measured replaces it. IDML export writes that box without reading the file
     // again, so a link that is missing by then still gets the box it is drawn with.
     if matches!(a.pdf_crop, PdfCrop::ContentVisible | PdfCrop::ContentAll)
-        && let Some(drawn) = designcraft_render::pdf_user_box(bytes, a.page as usize, frac)
+        && let Some(drawn) = snipedesign_render::pdf_user_box(bytes, a.page as usize, frac)
         && !a.pdf_recorded_box.is_some_and(|r| r.iter().zip(drawn).all(|(x, y)| (x - y).abs() < 1e-6))
     {
         a.pdf_recorded_box = Some(drawn);
@@ -290,10 +290,10 @@ pub(crate) fn read_source(p: &Value) -> Result<Source> {
 }
 
 fn eps_size(bytes: &[u8], command: &str) -> Result<Option<(f64, f64)>> {
-    if !designcraft_images::is_eps(bytes) {
+    if !snipedesign_images::is_eps(bytes) {
         return Ok(None);
     }
-    designcraft_images::eps_size(bytes)
+    snipedesign_images::eps_size(bytes)
         .map(Some)
         .ok_or_else(|| bad(command, "the EPS has a missing or invalid bounding box (dimensions must be 0.001–20,000 points)"))
 }
@@ -350,7 +350,7 @@ fn in_place_of(frame: &Item, size: (f64, f64)) -> Option<Affine> {
     }
     let k = (ow / nw).max(oh / nh);
     let xf = outer * old.xf * Affine::translate(((ow - nw * k) / 2.0, (oh - nh * k) / 2.0)) * Affine::scale(k);
-    let xf = if old.auto_fit == designcraft_doc::Fitting::None {
+    let xf = if old.auto_fit == snipedesign_doc::Fitting::None {
         xf
     } else {
         Graphic { size, xf, ..old.clone() }.fitted(frame.inner_bounds(), old.auto_fit)?
@@ -382,11 +382,11 @@ pub(super) fn place_load(s: &mut Session, p: &Value) -> Result<Value> {
     if p.get("files").is_none() {
         let source = read_source(p)?;
         let bytes = &source.bytes;
-        let (pw, ph) = designcraft_render::image_size(bytes).ok_or_else(|| bad("place.load", "unsupported or corrupt image"))?;
-        let natural = eps_size(bytes, "place.load")?.or_else(|| designcraft_render::natural_size(bytes, 0)).unwrap_or((pw as f64, ph as f64));
+        let (pw, ph) = snipedesign_render::image_size(bytes).ok_or_else(|| bad("place.load", "unsupported or corrupt image"))?;
+        let natural = eps_size(bytes, "place.load")?.or_else(|| snipedesign_render::natural_size(bytes, 0)).unwrap_or((pw as f64, ph as f64));
         let mut asset = Asset {
             name: source.name.clone(),
-            mime: designcraft_render::image_mime(bytes).to_string(),
+            mime: snipedesign_render::image_mime(bytes).to_string(),
             pixels: Some((pw, ph)),
             ..Default::default()
         };
@@ -407,12 +407,12 @@ pub(super) fn place_load(s: &mut Session, p: &Value) -> Result<Value> {
         source.embed |= embed;
         let bytes = &source.bytes;
         let (pw, ph) =
-            designcraft_render::image_size(bytes).ok_or_else(|| bad("place.load", format!("unsupported or corrupt image: {}", source.name)))?;
-        let size = eps_size(bytes, "place.load")?.or_else(|| designcraft_render::natural_size(bytes, 0)).unwrap_or((pw as f64, ph as f64));
+            snipedesign_render::image_size(bytes).ok_or_else(|| bad("place.load", format!("unsupported or corrupt image: {}", source.name)))?;
+        let size = eps_size(bytes, "place.load")?.or_else(|| snipedesign_render::natural_size(bytes, 0)).unwrap_or((pw as f64, ph as f64));
         validate_placement(size, Rect::new(0.0, 0.0, size.0, size.1), Affine::IDENTITY, "place.load")?;
         let mut asset = Asset {
             name: source.name.clone(),
-            mime: designcraft_render::image_mime(bytes).to_string(),
+            mime: snipedesign_render::image_mime(bytes).to_string(),
             pixels: Some((pw, ph)),
             ..Default::default()
         };
@@ -501,7 +501,7 @@ pub(super) fn place_drop(s: &mut Session, p: &Value) -> Result<Value> {
     let (x, y) = (crate::cmd::f64_or(p, "x", 0.0), crate::cmd::f64_or(p, "y", 0.0));
     let d = &s.doc()?.doc;
     let (frame_rect, xf, auto_fit) = if let Some(fid) = frame {
-        let it = d.item(fid).ok_or(designcraft_doc::DocError::NoItem(fid))?;
+        let it = d.item(fid).ok_or(snipedesign_doc::DocError::NoItem(fid))?;
         let r = it.inner_bounds();
         let k = (r.width() / nw).max(r.height() / nh);
         let fill = Affine::translate((r.x0 + (r.width() - nw * k) / 2.0, r.y0 + (r.height() - nh * k) / 2.0)) * Affine::scale(k);
@@ -514,7 +514,7 @@ pub(super) fn place_drop(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // Drag: fit proportionally; click: actual size at the point.
         let (r, k) = match rect {
-            Some(r) if r.width() > designcraft_tools::PLACE_DRAG_MIN && r.height() > designcraft_tools::PLACE_DRAG_MIN => {
+            Some(r) if r.width() > snipedesign_tools::PLACE_DRAG_MIN && r.height() > snipedesign_tools::PLACE_DRAG_MIN => {
                 let k = (r.width() / nw).min(r.height() / nh);
                 (Rect::new(r.x0, r.y0, r.x0 + nw * k, r.y0 + nh * k), k)
             }
@@ -537,7 +537,7 @@ pub(super) fn place_drop(s: &mut Session, p: &Value) -> Result<Value> {
             fill: Default::default(),
         });
         let id = if let Some(fid) = frame {
-            let it = d.item_mut(fid).ok_or(designcraft_doc::DocError::NoItem(fid))?;
+            let it = d.item_mut(fid).ok_or(snipedesign_doc::DocError::NoItem(fid))?;
             it.content = Content::Graphic(replacing_graphic(it, aid, (nw, nh), xf));
             fid
         } else {
@@ -631,9 +631,9 @@ fn grid_cells(rect: Rect, columns: usize, rows: usize, gutter: f64, command: &st
 
 /// Insert a proportionally fitted image into one grid cell.
 fn insert_grid_image(
-    d: &mut designcraft_doc::Document,
-    spread: designcraft_doc::SpreadRef,
-    layer: designcraft_doc::LayerId,
+    d: &mut snipedesign_doc::Document,
+    spread: snipedesign_doc::SpreadRef,
+    layer: snipedesign_doc::LayerId,
     image: crate::LoadedGraphic,
     rect: Rect,
     command: &str,
@@ -656,7 +656,7 @@ fn insert_grid_image(
         asset,
         size: (nw, nh),
         xf,
-        auto_fit: designcraft_doc::Fitting::FitProportionally,
+        auto_fit: snipedesign_doc::Fitting::FitProportionally,
         fit_align: 4,
         crop: [0.0; 4],
         clip: None,
@@ -720,7 +720,7 @@ pub(super) fn place_contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
             let b = d.spreads.get(si).and_then(|sp| sp.pages.get(pi)).ok_or_else(|| bad(ID, "missing page"))?.bounds();
             let cells = grid_cells(Rect::new(b.x0 + margin, b.y0 + margin, b.x1 - margin, b.y1 - margin), columns, rows, gutter, ID)?;
             for (image, rect) in chunk.iter().zip(cells) {
-                ids.push(insert_grid_image(d, designcraft_doc::SpreadRef::Doc(si), layer, *image, rect, ID)?);
+                ids.push(insert_grid_image(d, snipedesign_doc::SpreadRef::Doc(si), layer, *image, rect, ID)?);
             }
         }
         *sel = Selection::items(ids.clone());
@@ -732,7 +732,7 @@ pub(super) fn place_contact_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({"pages": count, "images": ids.len()}))
 }
 
-/// File › Place of an IDML or DesignCraft document: the objects of one page (`layoutPage`,
+/// File › Place of an IDML or SnipeDesign document: the objects of one page (`layoutPage`,
 /// 1-based) grouped, top-left at x/y (default: the source position on the first page).
 fn place_layout_page(s: &mut Session, p: &Value, bytes: &[u8], format: Option<craft_file_formats::Format>) -> Result<Value> {
     const ID: &str = "file.place";
@@ -745,14 +745,14 @@ fn place_layout_page(s: &mut Session, p: &Value, bytes: &[u8], format: Option<cr
             .map_err(|e| bad(ID, e.to_string()))?;
         let dst_doc = document_of(s);
         for asset in src.assets.values_mut() {
-            if asset.storage == designcraft_doc::Storage::Linked {
+            if asset.storage == snipedesign_doc::Storage::Linked {
                 let a = std::sync::Arc::make_mut(asset);
                 a.link_relative = a
                     .link
                     .as_deref()
                     .and_then(|link| dst_doc.as_deref().and_then(|d| crate::cmd::native_links::relative_to(d, std::path::Path::new(link))));
-                if let Some(source) = designcraft_doc::LinkedSource::of(a, dst_doc.as_deref()) {
-                    a.data = designcraft_doc::AssetData::linked_under(a.data.key(), source);
+                if let Some(source) = snipedesign_doc::LinkedSource::of(a, dst_doc.as_deref()) {
+                    a.data = snipedesign_doc::AssetData::linked_under(a.data.key(), source);
                 }
             }
         }
@@ -774,8 +774,8 @@ fn place_layout_page(s: &mut Session, p: &Value, bytes: &[u8], format: Option<cr
     }
     let to = crate::cmd::spread_param(p, ID)?;
     let off = match (p.get("x").and_then(Value::as_f64), p.get("y").and_then(Value::as_f64)) {
-        (Some(x), Some(y)) => designcraft_geom::Vec2::new(x - pr.x0, y - pr.y0),
-        _ => designcraft_geom::Vec2::new(-pr.x0, -pr.y0),
+        (Some(x), Some(y)) => snipedesign_geom::Vec2::new(x - pr.x0, y - pr.y0),
+        _ => snipedesign_geom::Vec2::new(-pr.x0, -pr.y0),
     };
     let placed = s.edit(|d, sel| {
         for sw in &src.swatches {
@@ -814,8 +814,8 @@ fn place_layout_page(s: &mut Session, p: &Value, bytes: &[u8], format: Option<cr
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(super) mod image_place_tests {
-    use designcraft_doc::{AssetId, Content, ItemId};
-    use designcraft_geom::Rect;
+    use snipedesign_doc::{AssetId, Content, ItemId};
+    use snipedesign_geom::Rect;
     use serde_json::{Value, json};
 
     use crate::Session;
@@ -826,7 +826,7 @@ pub(super) mod image_place_tests {
 
     fn image_file_with_color(red: u8) -> std::io::Result<tempfile::NamedTempFile> {
         let file = tempfile::Builder::new().suffix(".png").tempfile()?;
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: [red, 90, 180, 255].repeat(800) }.to_png();
+        let png = snipedesign_render::Rendered { width: 40, height: 20, pixels: [red, 90, 180, 255].repeat(800) }.to_png();
         std::fs::write(file.path(), png)?;
         Ok(file)
     }
@@ -848,7 +848,7 @@ pub(super) mod image_place_tests {
     }
 
     fn test_png(shade: u8) -> String {
-        let png = designcraft_render::Rendered { width: 4, height: 4, pixels: vec![shade; 4 * 4 * 4] }.to_png();
+        let png = snipedesign_render::Rendered { width: 4, height: 4, pixels: vec![shade; 4 * 4 * 4] }.to_png();
         crate::cmd::base64_encode(&png)
     }
 
@@ -1014,15 +1014,15 @@ pub(super) mod image_place_tests {
         let selected = session.execute(command, &params)?;
         session.execute("object.stroke", &json!({"weight": 6}))?;
         let id = ItemId(selected["id"].as_u64().ok_or("missing selected item id")?);
-        let original = serde_json::to_value(session.doc()?.doc.item(id).ok_or(designcraft_doc::DocError::NoItem(id))?)?;
+        let original = serde_json::to_value(session.doc()?.doc.item(id).ok_or(snipedesign_doc::DocError::NoItem(id))?)?;
 
         let placed = session.execute("file.place", &json!({"path": image.path()}))?;
 
         assert_ne!(placed["id"], selected["id"], "{command}");
         let document = &session.doc()?.doc;
-        assert_eq!(serde_json::to_value(document.item(id).ok_or(designcraft_doc::DocError::NoItem(id))?)?, original, "{command}");
+        assert_eq!(serde_json::to_value(document.item(id).ok_or(snipedesign_doc::DocError::NoItem(id))?)?, original, "{command}");
         let placed_id = ItemId(placed["id"].as_u64().ok_or("missing placed item id")?);
-        let item = document.item(placed_id).ok_or(designcraft_doc::DocError::NoItem(placed_id))?;
+        let item = document.item(placed_id).ok_or(snipedesign_doc::DocError::NoItem(placed_id))?;
         assert_eq!(item.bounds(), Rect::new(36.0, 36.0, 76.0, 56.0));
         assert!(matches!(item.content, Content::Graphic(_)));
         assert_eq!(document.spreads[0].items.len(), 2);
@@ -1077,7 +1077,7 @@ pub(super) mod image_place_tests {
             !crc
         }
         let pixels = [30, 90, 180, 255].repeat((width * height) as usize);
-        let png = designcraft_render::Rendered { width, height, pixels }.to_png();
+        let png = snipedesign_render::Rendered { width, height, pixels }.to_png();
         assert_eq!(&png[12..16], b"IHDR");
         let mut bytes = png[..33].to_vec();
         if let Some(ppm) = ppm {
@@ -1146,7 +1146,7 @@ pub(super) mod image_place_tests {
             assert!((size.0 - ew).abs() < 1e-6 && (size.1 - eh).abs() < 1e-6, "{ppm:?}: {size:?}");
 
             let dir = tempfile::tempdir().unwrap();
-            let path = dir.path().join("placed.designcraft");
+            let path = dir.path().join("placed.snipedesign");
             session.execute("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
             let mut reopened = Session::new();
             reopened.execute("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
@@ -1253,7 +1253,7 @@ pub(super) mod image_place_tests {
             }
             let document = &session.doc()?.doc;
             let id = ItemId(selected["id"].as_u64().ok_or_else(|| crate::EngineError::Other("frame.create returned no numeric id".into()))?);
-            let item = document.item(id).ok_or(designcraft_doc::DocError::NoItem(id))?;
+            let item = document.item(id).ok_or(snipedesign_doc::DocError::NoItem(id))?;
             assert_eq!(item.bounds(), Rect::new(100.0, 120.0, 200.0, 220.0));
             assert!(matches!(&item.content, Content::Graphic(_)), "placed frame must be graphic");
             let Content::Graphic(content) = &item.content else {
@@ -1333,7 +1333,7 @@ mod pdf_crop_tests {
         let size = |t: &mut Session, crop: &str| {
             t.execute("edit.deselectAll", &json!({})).unwrap();
             let r = t.execute("file.place", &json!({"base64": b64, "name": "a.pdf", "pdfCrop": crop, "width": 630, "x": 0, "y": 0})).unwrap();
-            let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+            let id = snipedesign_doc::ItemId(r["id"].as_u64().unwrap());
             t.doc().unwrap().doc.item(id).unwrap().bounds()
         };
         let full = size(&mut t, "crop");
@@ -1361,17 +1361,17 @@ mod pdf_crop_tests {
         t.execute("file.new", &json!({})).unwrap();
         // `width` is the whole page's (630 pt with its bleed): half size.
         let r = t.execute("file.place", &json!({"base64": b64, "name": "a.pdf", "pdfCrop": "trim", "width": 315, "x": 100, "y": 100})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = snipedesign_doc::ItemId(r["id"].as_u64().unwrap());
         let d = t.doc().unwrap().doc.clone();
         let it = d.item(id).unwrap();
         let g = it.graphic().unwrap().clone();
         let a = &d.assets[&g.asset];
-        assert_eq!(a.pdf_crop, designcraft_doc::PdfCrop::Trim);
+        assert_eq!(a.pdf_crop, snipedesign_doc::PdfCrop::Trim);
         let b = a.shown_box().unwrap();
         let want = [9.0 / 630.0, 9.0 / 810.0, 621.0 / 630.0, 801.0 / 810.0];
         assert!(b.iter().zip(want).all(|(x, y)| (x - y).abs() < 1e-4), "{b:?}");
         assert!((g.size.0 - 612.0).abs() < 1e-3 && (g.size.1 - 792.0).abs() < 1e-3, "{:?}", g.size);
-        let shown = (it.xf * g.xf).transform_rect_bbox(designcraft_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
+        let shown = (it.xf * g.xf).transform_rect_bbox(snipedesign_geom::Rect::new(0.0, 0.0, g.size.0, g.size.1));
         let fb = it.bounds();
         for (x, y) in [(shown.x0, 100.0), (shown.y0, 100.0), (shown.x1, 406.0), (shown.y1, 496.0), (fb.x1, 406.0), (fb.y1, 496.0)] {
             assert!((x - y).abs() < 1e-3, "{shown:?} {fb:?}");
@@ -1379,12 +1379,12 @@ mod pdf_crop_tests {
 
         // A frame larger than the graphic still shows only the trim box.
         t.edit(|d, _| {
-            d.item_mut(id).unwrap().path = designcraft_geom::shapes::rectangle(designcraft_geom::Rect::new(90.0, 90.0, 416.0, 506.0));
+            d.item_mut(id).unwrap().path = snipedesign_geom::shapes::rectangle(snipedesign_geom::Rect::new(90.0, 90.0, 416.0, 506.0));
             Ok(())
         })
         .unwrap();
         let d = t.doc().unwrap().doc.clone();
-        let mut rr = designcraft_render::Renderer::new();
+        let mut rr = snipedesign_render::Renderer::new();
         rr.threads = 0;
         let img = rr.render_page(&d, &t.cache, 0, 1.0, false, &Default::default()).unwrap();
         let dark = |x: u32, y: u32| img.pixel(x, y)[0] < 60;
@@ -1404,12 +1404,12 @@ mod pdf_crop_tests {
         let mut t = Session::new();
         t.execute("file.new", &json!({})).unwrap();
         let r = t.execute("file.place", &json!({"base64": b64, "name": "a.pdf", "width": 100.4, "x": 0, "y": 0})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = snipedesign_doc::ItemId(r["id"].as_u64().unwrap());
         let d = &t.doc().unwrap().doc;
         let it = d.item(id).unwrap();
         let b = it.bounds();
         assert!((b.width() - 100.4).abs() < 1e-3 && (b.height() - 50.4).abs() < 1e-3, "{b:?}");
-        let designcraft_doc::Content::Graphic(g) = &it.content else { panic!("not a graphic") };
+        let snipedesign_doc::Content::Graphic(g) = &it.content else { panic!("not a graphic") };
         assert!((g.size.0 - 100.4).abs() < 1e-3 && (g.size.1 - 50.4).abs() < 1e-3, "{:?}", g.size);
     }
 }
@@ -1426,14 +1426,14 @@ mod layout_place_tests {
         a.execute("file.new", &json!({"pages": 2})).unwrap();
         a.execute("frame.create", &json!({"rect": [100, 100, 200, 150], "content": "text", "text": "From page one", "caret": false})).unwrap();
         a.execute("frame.create", &json!({"rect": [300, 400, 350, 450]})).unwrap();
-        let idml = designcraft_idml::export_idml(&a.doc().unwrap().doc);
+        let idml = snipedesign_idml::export_idml(&a.doc().unwrap().doc);
         let b64 = super::base64_encode(&idml);
         let mut b = Session::new();
         b.execute("file.new", &json!({})).unwrap();
         let r = b.execute("file.place", &json!({"base64": b64, "name": "src.idml", "layoutPage": 1, "x": 0, "y": 0})).unwrap();
         assert_eq!(r["items"], 2);
         let d = &b.doc().unwrap().doc;
-        let g = d.item(designcraft_doc::ItemId(r["id"].as_u64().unwrap())).unwrap();
+        let g = d.item(snipedesign_doc::ItemId(r["id"].as_u64().unwrap())).unwrap();
         assert_eq!(g.children().len(), 2, "one group");
         let bb = g.bounds();
         assert!((bb.x0 - 100.0).abs() < 1e-6 && (bb.y0 - 100.0).abs() < 1e-6, "page top-left at 0,0: {bb:?}");
@@ -1448,8 +1448,8 @@ mod layout_place_tests {
         let (pkg_dir, dst_dir) = (dir.path().join("pkg"), dir.path().join("dst"));
         std::fs::create_dir_all(pkg_dir.join("Links")).unwrap();
         std::fs::create_dir_all(dst_dir.join("Links")).unwrap();
-        let red_png = designcraft_render::Rendered { width: 20, height: 20, pixels: [210, 20, 20, 255].repeat(400) }.to_png();
-        let blue_png = designcraft_render::Rendered { width: 20, height: 20, pixels: [20, 20, 210, 255].repeat(400) }.to_png();
+        let red_png = snipedesign_render::Rendered { width: 20, height: 20, pixels: [210, 20, 20, 255].repeat(400) }.to_png();
+        let blue_png = snipedesign_render::Rendered { width: 20, height: 20, pixels: [20, 20, 210, 255].repeat(400) }.to_png();
         let photo = pkg_dir.join("Links").join("photo.png");
         std::fs::write(&photo, &red_png).unwrap();
         std::fs::write(dst_dir.join("Links").join("photo.png"), &blue_png).unwrap();
@@ -1457,13 +1457,13 @@ mod layout_place_tests {
         let mut src = Session::new();
         src.execute("file.new", &json!({})).unwrap();
         src.execute("file.place", &json!({"path": photo, "width": 40, "x": 10, "y": 10})).unwrap();
-        let idml = designcraft_idml::export_idml_with(&src.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: false });
+        let idml = snipedesign_idml::export_idml_with(&src.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: false });
         let idml_path = pkg_dir.join("src.idml");
         std::fs::write(&idml_path, idml).unwrap();
 
         let mut dst = Session::new();
         dst.execute("file.new", &json!({})).unwrap();
-        let dst_path = dst_dir.join("out.designcraft");
+        let dst_path = dst_dir.join("out.snipedesign");
         dst.execute("file.saveAs", &json!({"path": dst_path})).unwrap();
         let placed = dst.execute("file.place", &json!({"path": idml_path, "layoutPage": 1, "x": 50, "y": 50})).unwrap();
         assert_eq!(placed["items"], 1);
@@ -1471,7 +1471,7 @@ mod layout_place_tests {
         let d = dst.doc().unwrap().doc.clone();
         assert_eq!(d.assets.len(), 1);
         let asset = d.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Linked);
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Linked);
         assert!(asset.data.embedded_bytes().is_none());
         let expected_photo = std::path::absolute(&photo).unwrap();
         assert_eq!(asset.link.as_deref(), expected_photo.to_str());
@@ -1480,7 +1480,7 @@ mod layout_place_tests {
         assert_eq!(list[0]["storage"], "linked");
         assert_eq!(list[0]["status"], "ok");
 
-        let mut renderer = designcraft_render::Renderer::new();
+        let mut renderer = snipedesign_render::Renderer::new();
         renderer.threads = 0;
         let img = renderer.render_page(&d, &dst.cache, 0, 1.0, false, &Default::default()).unwrap();
         let px = img.pixel(65, 65);
@@ -1491,14 +1491,14 @@ mod layout_place_tests {
     fn place_an_idml_page_with_embed_keeps_its_graphics_embedded() {
         let dir = tempfile::TempDir::new().unwrap();
         std::fs::create_dir_all(dir.path().join("Links")).unwrap();
-        let png = designcraft_render::Rendered { width: 20, height: 20, pixels: [210, 20, 20, 255].repeat(400) }.to_png();
+        let png = snipedesign_render::Rendered { width: 20, height: 20, pixels: [210, 20, 20, 255].repeat(400) }.to_png();
         let photo = dir.path().join("Links").join("photo.png");
         std::fs::write(&photo, &png).unwrap();
 
         let mut src = Session::new();
         src.execute("file.new", &json!({})).unwrap();
         src.execute("file.place", &json!({"path": photo, "width": 40, "x": 10, "y": 10})).unwrap();
-        let idml = designcraft_idml::export_idml_with(&src.doc().unwrap().doc, &designcraft_idml::ExportOptions { embed_images: false });
+        let idml = snipedesign_idml::export_idml_with(&src.doc().unwrap().doc, &snipedesign_idml::ExportOptions { embed_images: false });
         let idml_path = dir.path().join("src.idml");
         std::fs::write(&idml_path, idml).unwrap();
 
@@ -1510,7 +1510,7 @@ mod layout_place_tests {
         let d = &dst.doc().unwrap().doc;
         assert_eq!(d.assets.len(), 1);
         let asset = d.assets.values().next().unwrap();
-        assert_eq!(asset.storage, designcraft_doc::Storage::Embedded, "embed: true keeps the page's graphic in the document");
+        assert_eq!(asset.storage, snipedesign_doc::Storage::Embedded, "embed: true keeps the page's graphic in the document");
         assert_eq!(asset.data.embedded_bytes().map(|b| b.as_slice()), Some(png.as_slice()), "the file's bytes are embedded");
     }
 }
@@ -1519,14 +1519,14 @@ mod layout_place_tests {
 mod nested_frame_tests {
     use std::sync::Arc;
 
-    use designcraft_doc::{Content, Item, ItemId, Shape, SpreadRef};
-    use designcraft_geom::{Affine, Rect, shapes};
+    use snipedesign_doc::{Content, Item, ItemId, Shape, SpreadRef};
+    use snipedesign_geom::{Affine, Rect, shapes};
     use serde_json::json;
 
     use crate::Session;
 
     fn png(red: u8) -> String {
-        let png = designcraft_render::Rendered { width: 40, height: 20, pixels: [red, 90, 30, 255].repeat(800) }.to_png();
+        let png = snipedesign_render::Rendered { width: 40, height: 20, pixels: [red, 90, 30, 255].repeat(800) }.to_png();
         super::super::base64_encode(&png)
     }
 
@@ -1571,7 +1571,7 @@ mod nested_frame_tests {
         s.execute("file.place", &json!({"base64": png(200), "name": "a.png", "frame": frame.0})).unwrap();
         s.edit(|d, _| {
             let Content::Graphic(g) = &mut d.item_mut(frame).unwrap().content else { panic!("a graphic") };
-            g.auto_fit = designcraft_doc::Fitting::FitProportionally;
+            g.auto_fit = snipedesign_doc::Fitting::FitProportionally;
             g.fit_align = 0;
             g.crop = [1.0, 2.0, 3.0, 4.0];
             Ok(())
@@ -1586,7 +1586,7 @@ mod nested_frame_tests {
             }
             let d = &s.doc().unwrap().doc;
             let Content::Graphic(g) = &d.item(frame).unwrap().content else { panic!("a graphic") };
-            assert_eq!(g.auto_fit, designcraft_doc::Fitting::FitProportionally, "{cmd}");
+            assert_eq!(g.auto_fit, snipedesign_doc::Fitting::FitProportionally, "{cmd}");
             assert_eq!((g.fit_align, g.crop), (0, [1.0, 2.0, 3.0, 4.0]), "{cmd}");
         }
     }
@@ -1602,7 +1602,7 @@ mod nested_frame_tests {
             s.execute("file.place", &json!({"base64": png(200), "name": "a.png", "frame": frame.0})).unwrap();
             s.edit(|d, _| {
                 let Content::Graphic(g) = &mut d.item_mut(frame).unwrap().content else { panic!("a graphic") };
-                g.auto_fit = designcraft_doc::Fitting::FitProportionally;
+                g.auto_fit = snipedesign_doc::Fitting::FitProportionally;
                 g.fit_align = 8;
                 g.xf = Affine::translate((90.0, 95.0)) * Affine::scale(5.0);
                 Ok(())
@@ -1655,7 +1655,7 @@ mod nested_frame_tests {
     #[test]
     fn a_replaced_graphic_keeps_the_crop_and_zoom() {
         let png_of = |w: u32, h: u32, red: u8| {
-            let png = designcraft_render::Rendered { width: w, height: h, pixels: [red, 90, 30, 255].repeat((w * h) as usize) }.to_png();
+            let png = snipedesign_render::Rendered { width: w, height: h, pixels: [red, 90, 30, 255].repeat((w * h) as usize) }.to_png();
             super::super::base64_encode(&png)
         };
         let graphic = |s: &Session, id: ItemId| match &s.doc().unwrap().doc.item(id).unwrap().content {
@@ -1680,7 +1680,7 @@ mod nested_frame_tests {
         // Same proportions: exactly where the old one was.
         s.execute("file.place", &json!({"base64": png_of(80, 40, 20), "name": "b.png", "frame": frame.0})).unwrap();
         let g = graphic(&s, frame);
-        let shown = |g: &designcraft_doc::Graphic| g.xf.transform_rect_bbox(Rect::new(0.0, 0.0, g.size.0, g.size.1));
+        let shown = |g: &snipedesign_doc::Graphic| g.xf.transform_rect_bbox(Rect::new(0.0, 0.0, g.size.0, g.size.1));
         assert!(close(g.xf * Affine::scale(g.size.0 / 40.0), zoomed), "{:?}", g.xf);
         assert_eq!(shown(&g), Rect::new(90.0, 95.0, 290.0, 195.0));
         // Other proportions: covers the same area, centred.
@@ -1722,7 +1722,7 @@ mod cursor_cap_tests {
     use crate::Session;
 
     fn png() -> String {
-        let png = designcraft_render::Rendered { width: 4, height: 4, pixels: [200, 90, 30, 255].repeat(16) }.to_png();
+        let png = snipedesign_render::Rendered { width: 4, height: 4, pixels: [200, 90, 30, 255].repeat(16) }.to_png();
         super::super::base64_encode(&png)
     }
 

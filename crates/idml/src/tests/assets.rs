@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use designcraft_doc::{AssetId, Content, PdfCrop};
+use snipedesign_doc::{AssetId, Content, PdfCrop};
 
 use super::*;
 
@@ -157,14 +157,14 @@ fn import_idml_linked_converts_each_resolved_link_before_reading_the_next() {
             let link = asset.link.clone().unwrap_or_default();
             links_seen.borrow_mut().push(link.clone());
             let source =
-                designcraft_doc::LinkedSource { path: link, relative: None, document: None, len: asset.data.len(), fingerprint: None, hash: None };
-            asset.data = designcraft_doc::AssetData::linked(source);
-            asset.storage = designcraft_doc::Storage::Linked;
+                snipedesign_doc::LinkedSource { path: link, relative: None, document: None, len: asset.data.len(), fingerprint: None, hash: None };
+            asset.data = snipedesign_doc::AssetData::linked(source);
+            asset.storage = snipedesign_doc::Storage::Linked;
         },
     )
     .unwrap();
     assert_eq!((reads.get(), links_seen.borrow().len(), imported.document.assets.len()), (2, 2, 2));
-    assert!(imported.document.assets.values().all(|a| a.storage == designcraft_doc::Storage::Linked && a.data.embedded_bytes().is_none()));
+    assert!(imported.document.assets.values().all(|a| a.storage == snipedesign_doc::Storage::Linked && a.data.embedded_bytes().is_none()));
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn malformed_native_graphic_layer_parents_cannot_cycle_or_overflow_xml_depth() {
     let Content::Graphic(g) = &mut std::sync::Arc::make_mut(&mut std::sync::Arc::make_mut(&mut d.spreads[0]).items[0]).content else {
         panic!("graphic")
     };
-    let mut options = designcraft_doc::GraphicLayerOptions::default();
+    let mut options = snipedesign_doc::GraphicLayerOptions::default();
     for i in 0..300usize {
         options.layers.push(std::collections::BTreeMap::from([("Name".into(), format!("Layer {i}"))]));
         options.parents.push(Some(i.saturating_sub(1)));
@@ -190,7 +190,7 @@ fn closed_graphic_layer_subtrees_cannot_reorder_native_layers() {
     let Content::Graphic(g) = &mut std::sync::Arc::make_mut(&mut std::sync::Arc::make_mut(&mut d.spreads[0]).items[0]).content else {
         panic!("graphic")
     };
-    g.layer_options = Some(designcraft_doc::GraphicLayerOptions {
+    g.layer_options = Some(snipedesign_doc::GraphicLayerOptions {
         layers: ["A", "B", "C", "D"].into_iter().map(|name| std::collections::BTreeMap::from([("Name".into(), name.into())])).collect(),
         parents: vec![None, None, Some(0), Some(2)],
         ..Default::default()
@@ -213,7 +213,7 @@ fn graphic_layer_attributes_from_native_data_cannot_inject_xml_or_self_ids() {
         ("xmlns".into(), "urn:injected".into()),
         ("bad\" injected=\"true".into(), "invalid".into()),
     ]);
-    g.layer_options = Some(designcraft_doc::GraphicLayerOptions { attributes: attributes.clone(), layers: vec![attributes], ..Default::default() });
+    g.layer_options = Some(snipedesign_doc::GraphicLayerOptions { attributes: attributes.clone(), layers: vec![attributes], ..Default::default() });
     let out = export_idml(&d);
     let xml = zip_text(&out, "Spreads/");
     assert!(!xml.contains("injected-id") && !xml.contains("injected=") && !xml.contains("urn:injected"));
@@ -223,8 +223,8 @@ fn graphic_layer_attributes_from_native_data_cannot_inject_xml_or_self_ids() {
 }
 
 /// (asset, crop, transform) of each graphic, left to right.
-fn placements(d: &Document) -> Vec<(AssetId, [f64; 4], designcraft_geom::Affine)> {
-    let mut out: Vec<(f64, AssetId, [f64; 4], designcraft_geom::Affine)> = d.spreads[0]
+fn placements(d: &Document) -> Vec<(AssetId, [f64; 4], snipedesign_geom::Affine)> {
+    let mut out: Vec<(f64, AssetId, [f64; 4], snipedesign_geom::Affine)> = d.spreads[0]
         .items
         .iter()
         .filter_map(|i| match &i.content {
@@ -475,14 +475,14 @@ fn the_swatch_applied_to_an_image_is_kept() {
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
         v.into_iter().map(|(_, f)| f).collect::<Vec<_>>()
     };
-    let none = || (designcraft_color::swatch::NONE.to_string(), 1.0);
+    let none = || (snipedesign_color::swatch::NONE.to_string(), 1.0);
     let want = vec![
         ("Brand".to_string(), 0.5),
         none(),
         none(),
         none(),
         ("C=10 M=20 Y=30 K=40".to_string(), 1.0),
-        (designcraft_color::swatch::BLACK.to_string(), 0.4),
+        (snipedesign_color::swatch::BLACK.to_string(), 0.4),
     ];
     let d = import_idml_with(&package(&frames), &reader).unwrap();
     assert_eq!(fills(&d), want);
@@ -588,7 +588,7 @@ fn an_embedded_wmf_draws_its_bitmap() {
     let Some(Content::Graphic(g)) = d.spreads[0].items.first().map(|i| &i.content) else { panic!("no graphic") };
     let asset = &d.assets[&g.asset];
     assert_eq!((asset.mime.as_str(), asset.pixels), ("image/bmp", Some((2, 1))));
-    let rgba = designcraft_images::decode_rgba(asset.data.embedded_bytes().unwrap()).expect("the WMF's bitmap decodes");
+    let rgba = snipedesign_images::decode_rgba(asset.data.embedded_bytes().unwrap()).expect("the WMF's bitmap decodes");
     assert_eq!((rgba.get_pixel(0, 0).0, rgba.get_pixel(1, 0).0), ([255, 0, 0, 255], [0, 0, 255, 255]));
     assert_eq!(g.size, (40.0, 30.0));
 }

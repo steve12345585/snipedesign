@@ -1,6 +1,6 @@
-use designcraft_engine::Session;
-use designcraft_ui_egui::dialogs::{confirm, open_document_setup};
-use designcraft_ui_egui::{DesignApp, Services};
+use snipedesign_engine::Session;
+use snipedesign_ui_egui::dialogs::{confirm, open_document_setup};
+use snipedesign_ui_egui::{DesignApp, Services};
 use serde_json::json;
 
 fn sizes(app: &DesignApp) -> (Vec<(f64, f64)>, Vec<(f64, f64)>) {

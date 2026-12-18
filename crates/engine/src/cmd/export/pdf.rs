@@ -6,7 +6,7 @@ use super::{EngineError, Marks, PdfOptions, Result, Session, Standard, Value, ba
 pub(super) fn pages_param(id: &str, p: &Value, page_count: usize) -> Result<Option<Vec<usize>>> {
     Ok(match p.get("pages") {
         None | Some(Value::Null) => None,
-        Some(Value::String(s)) => Some(designcraft_pdf::parse_page_range(s, page_count).map_err(|e| bad(id, e.to_string()))?),
+        Some(Value::String(s)) => Some(snipedesign_pdf::parse_page_range(s, page_count).map_err(|e| bad(id, e.to_string()))?),
         Some(Value::Array(a)) => {
             let mut v = Vec::new();
             for x in a {
@@ -131,12 +131,12 @@ pub(crate) fn flatten_ppi(id: &str, p: &Value) -> Result<Option<f64>> {
 /// stories only they use, and a story no frame draws any more (its frame replaced by an image,
 /// as the transparency flattener and effect rasterization do) count nothing: nothing applies
 /// their choice.
-fn layer_overrides(d: &designcraft_doc::Document) -> usize {
+fn layer_overrides(d: &snipedesign_doc::Document) -> usize {
     let mut seen = std::collections::HashSet::new();
     let mut n: usize = d.spreads.iter().flat_map(|sp| &sp.items).map(|it| item_overrides(d, it, 0, &mut seen)).sum();
     for (si, sp) in d.spreads.iter().enumerate() {
         for pi in 0..sp.pages.len() {
-            for shown in d.shown_parent_items(designcraft_doc::SpreadRef::Doc(si), pi) {
+            for shown in d.shown_parent_items(snipedesign_doc::SpreadRef::Doc(si), pi) {
                 n += item_overrides(d, shown.item, 0, &mut seen);
             }
         }
@@ -149,13 +149,13 @@ fn layer_overrides(d: &designcraft_doc::Document) -> usize {
 /// choice, so each image shows the placed PDF at its default layers, whether or not the copy
 /// still holds the placement (a threaded frame stays under its image, and so does everything the
 /// image covers below the object it replaced).
-fn flattened_overrides(d: &designcraft_doc::Document, regions: &[super::flatten::Covered]) -> bool {
-    use designcraft_doc::SpreadRef;
+fn flattened_overrides(d: &snipedesign_doc::Document, regions: &[super::flatten::Covered]) -> bool {
+    use snipedesign_doc::SpreadRef;
     regions.iter().any(|c| {
         let Some(sp) = d.spreads.get(c.spread) else { return false };
-        let reaches = |it: &designcraft_doc::Item, dx: f64| {
+        let reaches = |it: &snipedesign_doc::Item, dx: f64| {
             let b = it.bounds();
-            designcraft_geom::Rect::new(b.x0 + dx, b.y0, b.x1 + dx, b.y1).intersect(c.reach).area() > 0.0
+            snipedesign_geom::Rect::new(b.x0 + dx, b.y0, b.x1 + dx, b.y1).intersect(c.reach).area() > 0.0
         };
         let mut seen = std::collections::HashSet::new();
         let own = sp.items.iter().take(c.items).any(|it| reaches(it, 0.0) && item_overrides(d, it, 0, &mut seen) > 0);
@@ -167,15 +167,15 @@ fn flattened_overrides(d: &designcraft_doc::Document, regions: &[super::flatten:
     })
 }
 
-fn graphic_chosen(g: &designcraft_doc::Graphic) -> bool {
-    g.layer_options.as_ref().is_some_and(designcraft_doc::GraphicLayerOptions::has_visibility_overrides)
+fn graphic_chosen(g: &snipedesign_doc::Graphic) -> bool {
+    g.layer_options.as_ref().is_some_and(snipedesign_doc::GraphicLayerOptions::has_visibility_overrides)
 }
 
 fn item_overrides(
-    d: &designcraft_doc::Document,
-    it: &designcraft_doc::Item,
+    d: &snipedesign_doc::Document,
+    it: &snipedesign_doc::Item,
     depth: usize,
-    seen: &mut std::collections::HashSet<designcraft_doc::StoryId>,
+    seen: &mut std::collections::HashSet<snipedesign_doc::StoryId>,
 ) -> usize {
     if it.hidden || it.nonprinting || depth > MAX_OVERRIDE_DEPTH {
         return 0;
@@ -192,10 +192,10 @@ fn item_overrides(
 }
 
 fn story_overrides(
-    d: &designcraft_doc::Document,
-    st: &designcraft_doc::Story,
+    d: &snipedesign_doc::Document,
+    st: &snipedesign_doc::Story,
     depth: usize,
-    seen: &mut std::collections::HashSet<designcraft_doc::StoryId>,
+    seen: &mut std::collections::HashSet<snipedesign_doc::StoryId>,
 ) -> usize {
     if depth > MAX_OVERRIDE_DEPTH {
         return 0;
@@ -218,11 +218,11 @@ const MAX_OVERRIDE_DEPTH: usize = 64;
 /// itself and its transparency blend space. Export PDF and File › Print add their view options
 /// to it ([`pdf_export`]); Separations Preview separates it as it is.
 pub(crate) fn print_pdf(
-    d: &designcraft_doc::Document,
-    cache: &designcraft_compose::Cache,
+    d: &snipedesign_doc::Document,
+    cache: &snipedesign_compose::Cache,
     opts: &PdfOptions,
     ppi: Option<f64>,
-) -> Result<designcraft_pdf::ExportReport> {
+) -> Result<snipedesign_pdf::ExportReport> {
     // PDF/X-1a: craft-prepress flattens the PDF in its inks; `ppi` sets its resolution.
     let x1a = opts.standard == Standard::PdfX1a;
     let mut opts = opts.clone();
@@ -231,32 +231,32 @@ pub(crate) fn print_pdf(
     }
     let flattened = if x1a { None } else { ppi.map(|ppi| flatten(d, cache, ppi)) };
     let covered: &[super::flatten::Covered] = flattened.as_ref().map_or(&[], |f| &f.2);
-    let base: &designcraft_doc::Document = flattened.as_ref().map_or(d, |f| &f.0);
+    let base: &snipedesign_doc::Document = flattened.as_ref().map_or(d, |f| &f.0);
     let (layered, layer_count) = if opts.standard == Standard::PdfA2b { rasterize_layered(base)? } else { (None, 0) };
-    let base2: &designcraft_doc::Document = layered.as_ref().unwrap_or(base);
+    let base2: &snipedesign_doc::Document = layered.as_ref().unwrap_or(base);
     let shadows = if x1a { shadow_masks(base2, cache, f64::from(opts.flatten_dpi)) } else { Default::default() };
     let (fx_doc, fx_count) = rasterize_effects(base2, cache, &shadows);
     opts.shadows = std::sync::Arc::new(shadows);
     let opts = &opts;
-    let doc: &designcraft_doc::Document = fx_doc.as_ref().unwrap_or(base2);
+    let doc: &snipedesign_doc::Document = fx_doc.as_ref().unwrap_or(base2);
     let boxed = crate::cmd::interchange::with_pdf_boxes(doc);
-    let doc: &designcraft_doc::Document = &boxed;
-    let mut r = designcraft_pdf::export_pdf_with_report(doc, cache, opts).map_err(|e| EngineError::Other(e.to_string()))?;
+    let doc: &snipedesign_doc::Document = &boxed;
+    let mut r = snipedesign_pdf::export_pdf_with_report(doc, cache, opts).map_err(|e| EngineError::Other(e.to_string()))?;
     // Flattening and effect rasterization replace placements (and drop their layer choice), so
     // warn when the exported document has fewer placements with one than the source. A flattened
     // image also shows what it covers at the PDF's default layers, even where the copy keeps the
     // placement under it. Placed PDFs still drawn as vectors apply their choice or warn themselves.
     if (layer_overrides(d) > layer_overrides(doc) || flattened_overrides(d, covered))
-        && !r.warnings.iter().any(|w| w == designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING)
+        && !r.warnings.iter().any(|w| w == snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING)
     {
-        r.warnings.push(designcraft_doc::GRAPHIC_LAYER_RENDERING_WARNING.into());
+        r.warnings.push(snipedesign_doc::GRAPHIC_LAYER_RENDERING_WARNING.into());
     }
     // Transparency Blend Space: the page group of pages with transparency. CMYK print output
     // gets its CMYK page groups from the writer.
-    let spreads = designcraft_pdf::sheet_spreads(doc, opts);
+    let spreads = snipedesign_pdf::sheet_spreads(doc, opts);
     let blended: Vec<bool> = spreads.iter().map(|si| doc.spreads.get(*si).is_some_and(|sp| sp.items.iter().any(|it| transparent(it)))).collect();
-    if !designcraft_pdf::print_color(doc, opts) && blended.iter().any(|b| *b) {
-        match designcraft_pdf::add_blend_space(&r.bytes, &blended, doc.settings.blend_space == designcraft_doc::BlendSpace::Cmyk) {
+    if !snipedesign_pdf::print_color(doc, opts) && blended.iter().any(|b| *b) {
+        match snipedesign_pdf::add_blend_space(&r.bytes, &blended, doc.settings.blend_space == snipedesign_doc::BlendSpace::Cmyk) {
             Some(b) => r.bytes = b,
             None => r.warnings.push("the transparency blend space couldn't be set".into()),
         }
@@ -277,25 +277,25 @@ pub(crate) fn print_pdf(
 
 /// The PDF that File › Export PDF writes for `p`, with its warnings: the print PDF
 /// ([`print_pdf`]) with its view options, timings and transitions. File › Print prints it.
-pub(crate) fn pdf_export(s: &Session, p: &Value) -> Result<designcraft_pdf::ExportReport> {
+pub(crate) fn pdf_export(s: &Session, p: &Value) -> Result<snipedesign_pdf::ExportReport> {
     pdf_report(&s.doc()?.doc, &s.cache, p)
 }
 
 /// [`pdf_export`] of `doc`: `file.package` writes its PDF of the packaged copy with it.
-pub(crate) fn pdf_report(doc: &designcraft_doc::Document, cache: &designcraft_compose::Cache, p: &Value) -> Result<designcraft_pdf::ExportReport> {
+pub(crate) fn pdf_report(doc: &snipedesign_doc::Document, cache: &snipedesign_compose::Cache, p: &Value) -> Result<snipedesign_pdf::ExportReport> {
     let opts = options(p, doc.page_count())?;
     let ppi = flatten_ppi("file.exportPdf", p)?;
     let (cat, dest) = view_options(p)?;
     let mut r = print_pdf(doc, cache, &opts, ppi)?;
-    let spreads = designcraft_pdf::sheet_spreads(doc, &opts);
+    let spreads = snipedesign_pdf::sheet_spreads(doc, &opts);
     let mut cat = cat;
     if let Some(dest) = dest
-        && let Some(first) = designcraft_pdf::first_page_ref(&r.bytes)
+        && let Some(first) = snipedesign_pdf::first_page_ref(&r.bytes)
     {
         cat.push_str(&format!("/OpenAction[{first} 0 R{dest}]"));
     }
     if !cat.is_empty() {
-        match designcraft_pdf::add_catalog_entries(&r.bytes, &cat) {
+        match snipedesign_pdf::add_catalog_entries(&r.bytes, &cat) {
             Some(b) => r.bytes = b,
             None => r.warnings.push("the PDF view options couldn't be set".into()),
         }
@@ -303,16 +303,16 @@ pub(crate) fn pdf_report(doc: &designcraft_doc::Document, cache: &designcraft_co
     // Flip pages every N seconds (presentation).
     if let Some(secs) = p.get("advanceSeconds").and_then(Value::as_f64).filter(|s| *s > 0.0) {
         let dur: Vec<Option<String>> = (0..spreads.len()).map(|_| Some(format!("/Dur {secs:.2}"))).collect();
-        match designcraft_pdf::add_page_entries(&r.bytes, &dur) {
+        match snipedesign_pdf::add_page_entries(&r.bytes, &dur) {
             Some(b) => r.bytes = b,
             None => r.warnings.push("page timings couldn't be set".into()),
         }
     }
     // Page transitions (each spread's first page holds them).
-    let trans: Vec<Option<designcraft_doc::PageTransition>> =
+    let trans: Vec<Option<snipedesign_doc::PageTransition>> =
         spreads.into_iter().map(|si| doc.spreads.get(si).and_then(|sp| sp.pages.first()).and_then(|pg| pg.transition)).collect();
     if trans.iter().any(Option::is_some) {
-        match designcraft_pdf::add_transitions(&r.bytes, &trans) {
+        match snipedesign_pdf::add_transitions(&r.bytes, &trans) {
             Some(b) => r.bytes = b,
             None => r.warnings.push("page transitions couldn't be added to this PDF".into()),
         }
@@ -393,7 +393,7 @@ mod variable_font_tests {
         let Ok(data) = std::fs::read("/System/Library/Fonts/Supplemental/Skia.ttf") else {
             return;
         };
-        designcraft_fonts::FontDb::global().add_font(data);
+        snipedesign_fonts::FontDb::global().add_font(data);
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
         let r = s.execute("frame.create", &json!({"rect": [72, 72, 400, 300], "content": "text", "text": "Variable"})).unwrap();
@@ -526,7 +526,7 @@ mod print_group_tests {
         assert!(t.contains("/Group<</Type/Group/S/Transparency/I true>>"), "placed page group without a blending space");
         assert!(t.contains("/Group<</Type/Group/S/Transparency/CS/DeviceCMYK>>"), "CMYK page group");
         assert!(!t.contains("DeviceRGB"), "no RGB left");
-        assert!(!designcraft_pdf::has_rgb_groups(t.as_bytes()));
+        assert!(!snipedesign_pdf::has_rgb_groups(t.as_bytes()));
         // The file still reads, with the same page.
         let r = s.execute("file.exportPdf", &json!({})).unwrap();
         let bytes = base64_decode(r["base64"].as_str().unwrap());
@@ -534,7 +534,7 @@ mod print_group_tests {
         // An RGB blend space keeps RGB groups.
         s.execute("edit.transparencyBlendSpace", &json!({"space": "rgb"})).unwrap();
         let t = text(&mut s);
-        assert!(t.contains("/CS/DeviceRGB") && designcraft_pdf::has_rgb_groups(t.as_bytes()));
+        assert!(t.contains("/CS/DeviceRGB") && snipedesign_pdf::has_rgb_groups(t.as_bytes()));
     }
 }
 
@@ -750,7 +750,7 @@ mod overset_tests {
         // wider line no longer fits. 112 pt is the width where that is the only difference.
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 300, "height": 200, "pages": 12, "facingPages": false, "margins": 0})).unwrap();
-        let text = format!("Continued on page {}", designcraft_doc::story::PAGE_NUMBER);
+        let text = format!("Continued on page {}", snipedesign_doc::story::PAGE_NUMBER);
         s.execute("frame.create", &json!({"spread": {"kind": "parent", "index": 0}, "rect": [20, 20, 132, 36], "content": "text", "text": text}))
             .unwrap();
 
@@ -860,7 +860,7 @@ mod missing_glyph_tests {
     #[test]
     fn an_export_warns_about_characters_drawn_as_missing_glyph_boxes() {
         // Some font has them, for when fallback fonts are on.
-        designcraft_fonts::FontDb::global().add_font(designcraft_fonts::testing::font_with("DC Test Export Glyph Helper", &['न', 'म']).unwrap());
+        snipedesign_fonts::FontDb::global().add_font(snipedesign_fonts::testing::font_with("DC Test Export Glyph Helper", &['न', 'म']).unwrap());
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 300, "height": 200, "pages": 2, "facingPages": false, "margins": 0})).unwrap();
         let id =
@@ -916,7 +916,7 @@ mod missing_glyph_tests {
     fn a_parent_frame_is_checked_with_each_pages_text() {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 300, "height": 200, "pages": 2, "facingPages": false, "margins": 0})).unwrap();
-        let marker = designcraft_doc::story::SECTION_MARKER.to_string();
+        let marker = snipedesign_doc::story::SECTION_MARKER.to_string();
         s.execute("frame.create", &json!({"spread": {"kind": "parent", "index": 0}, "rect": [20, 20, 280, 60], "content": "text", "text": marker}))
             .unwrap();
         s.execute("layout.section", &json!({"page": 2, "marker": "नमन"})).unwrap();

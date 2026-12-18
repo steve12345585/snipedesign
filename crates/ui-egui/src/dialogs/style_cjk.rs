@@ -5,8 +5,8 @@
 //! dialog's style edit command. The Ruby dialog (Type › Ruby…) shows the four ruby sections over
 //! the selected text and applies them with `type.ruby`.
 
-use designcraft_doc::cjk::Kinsoku;
-use designcraft_doc::cjk_settings::KentenKind;
+use snipedesign_doc::cjk::Kinsoku;
+use snipedesign_doc::cjk_settings::KentenKind;
 use serde_json::{Value, json};
 
 use super::{CharFields, Dialog};
@@ -151,7 +151,7 @@ const BUILT_IN_KINSOKU: &[(&str, &str)] = &[
 
 /// The Kinsoku Set menu: no kinsoku, the built-in sets, then every other named set the document's
 /// paragraph styles and paragraphs use (the model keeps each set by value, not in a list).
-pub(super) fn kinsoku_sets(doc: &designcraft_doc::Document) -> Vec<Kinsoku> {
+pub(super) fn kinsoku_sets(doc: &snipedesign_doc::Document) -> Vec<Kinsoku> {
     let mut sets = vec![Kinsoku::default()];
     sets.extend(BUILT_IN_KINSOKU.iter().filter_map(|(name, _)| Kinsoku::named(name)));
     let used = doc.styles.paragraph.iter().map(|s| &s.para.kinsoku).chain(doc.stories.values().flat_map(|s| s.paras.iter().map(|p| &p.para.kinsoku)));
@@ -163,7 +163,7 @@ pub(super) fn kinsoku_sets(doc: &designcraft_doc::Document) -> Vec<Kinsoku> {
     sets
 }
 
-/// The built-in mojikumi sets (`designcraft_doc::mojikumi::Rules`) and their labels.
+/// The built-in mojikumi sets (`snipedesign_doc::mojikumi::Rules`) and their labels.
 pub(crate) const BUILT_IN_MOJIKUMI: &[(&str, &str)] = &[
     ("LineEndAllOneHalfEmEnum", "Half-Width Line-End Punctuation"),
     ("LineEndAllOneEmEnum", "Full-Width Line-End Punctuation"),
@@ -186,7 +186,7 @@ pub(super) fn mojikumi_value(v: &str) -> &str {
 /// The Mojikumi Set menu as (value, label): none (empty label), the built-in sets (labels to
 /// translate), the document's sets, and the `current` value when it names a set the document
 /// doesn't define (kept as imported).
-pub(super) fn mojikumi_sets(doc: &designcraft_doc::Document, current: &str) -> Vec<(String, String)> {
+pub(super) fn mojikumi_sets(doc: &snipedesign_doc::Document, current: &str) -> Vec<(String, String)> {
     let mut out = vec![(String::new(), String::new())];
     out.extend(BUILT_IN_MOJIKUMI.iter().map(|(value, label)| ((*value).to_owned(), (*label).to_owned())));
     for t in &doc.styles.mojikumi_tables {
@@ -214,7 +214,7 @@ mod tests {
 
     /// A document with paragraph style Body on its text and character style Emphasis.
     fn app_with_text() -> DesignApp {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("style.paragraph.create", json!({"name": "Body"})).unwrap();
         app.run("style.character.create", json!({"name": "Emphasis", "chars": {"fontStyle": "Italic"}})).unwrap();
@@ -230,14 +230,14 @@ mod tests {
     fn the_mojikumi_menu_offers_the_built_in_sets() {
         let app = app_with_text();
         let mut doc = (*app.session.active().unwrap().doc).clone();
-        doc.styles_mut().mojikumi_tables.push(designcraft_doc::cjk::MojikumiTable { name: "House".into(), ..Default::default() });
+        doc.styles_mut().mojikumi_tables.push(snipedesign_doc::cjk::MojikumiTable { name: "House".into(), ..Default::default() });
         let menu = mojikumi_sets(&doc, "");
         let built_in: Vec<_> = menu.iter().filter(|(v, _)| mojikumi_built_in(v)).collect();
         // Every built-in set, in the order they are listed.
         let listed: Vec<_> = built_in.iter().map(|(v, l)| (v.as_str(), l.as_str())).collect();
         assert_eq!(listed, BUILT_IN_MOJIKUMI, "{menu:?}");
         for (value, label) in &built_in {
-            assert!(matches!(designcraft_doc::mojikumi::Rules::resolve(&doc.styles, value), Ok(Some(_))), "{value} is applied");
+            assert!(matches!(snipedesign_doc::mojikumi::Rules::resolve(&doc.styles, value), Ok(Some(_))), "{value} is applied");
             assert!(!label.is_empty() && label != value, "{value} has a name of its own");
         }
         let at = |value: &str| menu.iter().position(|(v, _)| v == value);

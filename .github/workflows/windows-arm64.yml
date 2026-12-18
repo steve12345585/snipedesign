@@ -27,9 +27,9 @@ permissions:
 jobs:
   windows-arm64:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/windows-arm64.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/windows-arm64.yml@main
     with:
-      app-name: designcraft
-      app-dir: DesignCraft
-      install-relative-path: Programs/ArtCraft/DesignCraft
+      app-name: snipedesign
+      app-dir: SnipeDesign
+      install-relative-path: Programs/ArtCraft/SnipeDesign
       install-scope: perUser

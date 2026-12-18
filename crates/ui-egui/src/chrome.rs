@@ -1,7 +1,7 @@
 //! Window chrome: application bar (with menus), Control panel, document tabs, status bar, start screen.
 
-use designcraft_doc::Align;
-use designcraft_geom::Unit;
+use snipedesign_doc::Align;
+use snipedesign_geom::Unit;
 #[cfg(test)]
 use egui::vec2;
 use egui::{Sense, Stroke};

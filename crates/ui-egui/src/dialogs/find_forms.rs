@@ -519,7 +519,7 @@ fn grep_tail(head: &str) -> GrepTail {
 /// offset right after the inserted token. Escapes a trailing dangling prefix (`^` in Text mode; `\` or unpaired `~`
 /// in GREP mode) so existing literal characters do not swallow the inserted token.
 fn insert_special_token(text: &mut String, caret: usize, code: &str, grep: bool) -> usize {
-    let mut at = designcraft_doc::story::floor_char_boundary(text, caret.min(text.len()));
+    let mut at = snipedesign_doc::story::floor_char_boundary(text, caret.min(text.len()));
     if grep {
         match text.get(..at).map_or(GrepTail::None, grep_tail) {
             GrepTail::Backslash => {
@@ -727,7 +727,7 @@ fn format_settings(app: &DesignApp, ui: &mut Ui, d: &mut Dialog) {
 }
 
 /// Format Settings › Style Options: the character and paragraph style ([Any Style]: any, or as it is).
-fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &designcraft_doc::Styles) {
+fn style_options(lang: &str, ui: &mut Ui, fd: &mut Dialog, styles: &snipedesign_doc::Styles) {
     let tr = |s: &str| crate::i18n::tr(lang, s).to_string();
     let any = tr("[Any Style]");
     let named = |names: Vec<&str>| -> Vec<(String, String)> {
@@ -789,7 +789,7 @@ fn find_font(app: &mut DesignApp, ui: &mut Ui, d: &mut Dialog) -> Option<bool> {
         d.fields.insert("toStyle".into(), font["replacementStyle"].clone());
     }
     if d.s("toFamily").is_empty() {
-        d.fields.insert("toFamily".into(), json!(designcraft_fonts::FALLBACK_FAMILY));
+        d.fields.insert("toFamily".into(), json!(snipedesign_fonts::FALLBACK_FAMILY));
     }
     let db = crate::panels::fonts(app);
     let styles = db.styles(&d.s("toFamily"));
@@ -1155,9 +1155,9 @@ mod tests {
     #[test]
     fn find_change_special_character_picker_replaces_breaks_in_text_and_grep_modes() {
         let mut app = kit::app(1, false);
-        let text = format!("Para 1\nLine 1{}Line 2", designcraft_doc::FORCED_LINE_BREAK);
+        let text = format!("Para 1\nLine 1{}Line 2", snipedesign_doc::FORCED_LINE_BREAK);
         let frame = app.run("frame.create", json!({"rect": [72, 72, 372, 372], "content": "text", "text": text})).unwrap();
-        let sid = designcraft_doc::StoryId(frame["story"].as_u64().unwrap());
+        let sid = snipedesign_doc::StoryId(frame["story"].as_u64().unwrap());
 
         let mut h = open(app, "findChange", json!({}));
         let find_btn = h.get_by_role_and_label(Role::Button, "Insert Special Character for Find");
@@ -1194,9 +1194,9 @@ mod tests {
 
         // GREP mode: reverse — replace Enter (\r) with Shift+Enter (\n) without touching existing \u{2028}.
         let mut app = kit::app(1, false);
-        let reverse_text = format!("Para 1\nPara 2{}Line 2", designcraft_doc::FORCED_LINE_BREAK);
+        let reverse_text = format!("Para 1\nPara 2{}Line 2", snipedesign_doc::FORCED_LINE_BREAK);
         let reverse_frame = app.run("frame.create", json!({"rect": [72, 72, 372, 372], "content": "text", "text": reverse_text})).unwrap();
-        let rev_sid = designcraft_doc::StoryId(reverse_frame["story"].as_u64().unwrap());
+        let rev_sid = snipedesign_doc::StoryId(reverse_frame["story"].as_u64().unwrap());
         let mut h = open(app, "findChange", json!({}));
 
         kit::click(&mut h, RADIO, "GREP", 0);
@@ -1218,7 +1218,7 @@ mod tests {
         st.doc.check().unwrap();
         assert_eq!(
             st.doc.story(rev_sid).unwrap().text,
-            format!("Para 1{}Para 2{}Line 2", designcraft_doc::FORCED_LINE_BREAK, designcraft_doc::FORCED_LINE_BREAK)
+            format!("Para 1{}Para 2{}Line 2", snipedesign_doc::FORCED_LINE_BREAK, snipedesign_doc::FORCED_LINE_BREAK)
         );
     }
 
@@ -1246,7 +1246,7 @@ mod tests {
             assert_eq!(insert_special_token(&mut buf, caret, code, grep), expected_caret, "caret for {seed:?} + {code:?}");
             assert_eq!(buf, expected, "text for {seed:?} + {code:?}");
             if let Some(lit) = decoded {
-                assert_eq!(designcraft_compose::grep::translate_literal_replacement(&buf), lit, "decoded for {seed:?} + {code:?}");
+                assert_eq!(snipedesign_compose::grep::translate_literal_replacement(&buf), lit, "decoded for {seed:?} + {code:?}");
             }
         }
 
@@ -1278,16 +1278,16 @@ mod tests {
             .chain(GREP_WILDCARDS.iter())
             .chain(GREP_LOCATIONS.iter())
         {
-            assert!(designcraft_compose::grep::Grep::new(code, Default::default()).is_ok(), "invalid GREP find token {code:?}");
+            assert!(snipedesign_compose::grep::Grep::new(code, Default::default()).is_ok(), "invalid GREP find token {code:?}");
         }
         let any_letter = GREP_WILDCARDS.iter().find(|&&(label, _)| label == "Any Letter").map(|&(_, code)| code).unwrap();
-        let any_letter_re = designcraft_compose::grep::Grep::new(any_letter, Default::default()).unwrap();
+        let any_letter_re = snipedesign_compose::grep::Grep::new(any_letter, Default::default()).unwrap();
         let sample = "Azǅ中文5.";
         let matched: Vec<&str> = any_letter_re.find_all(sample, usize::MAX).unwrap().into_iter().map(|r| &sample[r]).collect();
         assert_eq!(matched, ["A", "z", "ǅ", "中", "文"]);
 
         for &(_, code) in GREP_TOP_SPECIALS.iter().chain(grep_special_groups(false).iter().flat_map(|(_, items)| items.iter())) {
-            let lit = designcraft_compose::grep::translate_literal_replacement(code);
+            let lit = snipedesign_compose::grep::translate_literal_replacement(code);
             assert!(!lit.is_empty(), "empty literal GREP replacement for {code:?}");
             assert!(!lit.contains('~'), "untranslated tilde in literal GREP replacement {code:?}: {lit:?}");
         }
@@ -1295,13 +1295,13 @@ mod tests {
         for &(_, code) in
             GREP_TOP_SPECIALS.iter().chain(grep_special_groups(false).iter().flat_map(|(_, items)| items.iter())).chain(GREP_FOUND.iter())
         {
-            let expanded = designcraft_compose::grep::translate_replacement(code);
+            let expanded = snipedesign_compose::grep::translate_replacement(code);
             assert!(!expanded.is_empty(), "empty GREP replacement for {code:?}");
             assert!(!expanded.contains('~'), "untranslated tilde in GREP replacement {code:?}: {expanded:?}");
-            let mut s = designcraft_engine::Session::new();
+            let mut s = snipedesign_engine::Session::new();
             s.execute("file.new", &json!({})).unwrap();
             let f = s.execute("frame.create", &json!({"rect": [36, 36, 200, 200], "content": "text", "text": "abcdefghi"})).unwrap();
-            let sid = designcraft_doc::StoryId(f["story"].as_u64().unwrap());
+            let sid = snipedesign_doc::StoryId(f["story"].as_u64().unwrap());
             let r = s.execute("find.change", &json!({"find": "(a)(b)(c)(d)(e)(f)(g)(h)(i)", "change": code, "grep": true})).unwrap();
             assert_eq!(r["count"], 1, "GREP change failed for {code:?}");
             let out = &s.doc().unwrap().doc.story(sid).unwrap().text;
@@ -1309,13 +1309,13 @@ mod tests {
         }
 
         for &(_, code) in TEXT_TOP_SPECIALS.iter().chain(TEXT_SPECIAL_GROUPS.iter().flat_map(|(_, items)| items.iter())) {
-            let mut s = designcraft_engine::Session::new();
+            let mut s = snipedesign_engine::Session::new();
             s.execute("file.new", &json!({})).unwrap();
             let f = s.execute("frame.create", &json!({"rect": [36, 36, 200, 200], "content": "text", "text": "X"})).unwrap();
-            let sid = designcraft_doc::StoryId(f["story"].as_u64().unwrap());
+            let sid = snipedesign_doc::StoryId(f["story"].as_u64().unwrap());
             s.execute("find.change", &json!({"find": "X", "change": code, "grep": false})).unwrap();
             let out = s.doc().unwrap().doc.story(sid).unwrap().text.clone();
-            let expected_chars = if out.chars().next().is_some_and(designcraft_doc::is_break_char) {
+            let expected_chars = if out.chars().next().is_some_and(snipedesign_doc::is_break_char) {
                 assert!(out.ends_with('\n'), "break token {code:?} must end its paragraph: {out:?}");
                 2
             } else {
@@ -1335,7 +1335,7 @@ mod tests {
         let setup = || {
             let mut app = kit::app(1, false);
             let frame = app.run("frame.create", json!({"rect": [72, 72, 372, 372], "content": "text", "text": "Keep X End"})).unwrap();
-            let sid = designcraft_doc::StoryId(frame["story"].as_u64().unwrap());
+            let sid = snipedesign_doc::StoryId(frame["story"].as_u64().unwrap());
             app.run("style.character.create", json!({"name": "Emph"})).unwrap();
             app.run("find.change", json!({"find": "X", "change": "", "charStyle": "Emph"})).unwrap();
             (app, sid)

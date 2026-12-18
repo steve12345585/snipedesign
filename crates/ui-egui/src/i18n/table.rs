@@ -324,7 +324,7 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
     ),
     ("Minimize", ["Minimieren", "Réduire", "Minimizar", "最小化", "最小化"]),
     ("Collapse to Icons", ["Auf Symbole minimieren", "Réduire en icônes", "Contraer a iconos", "アイコンパネルに折りたたむ", "折叠为图标"]),
-    // Docking chrome (craft-ui labels in DesignCraft's wording, `panel_docking::DOCK_LABELS`).
+    // Docking chrome (craft-ui labels in SnipeDesign's wording, `panel_docking::DOCK_LABELS`).
     ("Group with", ["Gruppieren mit", "Grouper avec", "Agrupar con", "次とグループ化", "编组到"]),
     ("Panels", ["Bedienfelder", "Panneaux", "Paneles", "パネル", "面板"]),
     (
@@ -2068,8 +2068,8 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
         ["Spreads of up to 10 pages", "Planches de 10 pages maximum", "Spreads of up to 10 pages", "Spreads of up to 10 pages", "最多10页的跨页"],
     ),
     ("for", ["for", "pour", "por", "に対して", "行"]),
-    ("About DesignCraft", ["About DesignCraft", "À propos de DesignCraft", "About DesignCraft", "About DesignCraft", "关于 DesignCraft"]),
-    ("Quit DesignCraft", ["DesignCraft beenden", "Quitter DesignCraft", "Salir de DesignCraft", "DesignCraft を終了", "退出 DesignCraft"]),
+    ("About SnipeDesign", ["About SnipeDesign", "À propos de SnipeDesign", "About SnipeDesign", "About SnipeDesign", "关于 SnipeDesign"]),
+    ("Quit SnipeDesign", ["SnipeDesign beenden", "Quitter SnipeDesign", "Salir de SnipeDesign", "SnipeDesign を終了", "退出 SnipeDesign"]),
     ("Accept All Changes", ["Accept All Changes", "Accepter toutes les modifications", "Accept All Changes", "Accept All Changes", "接受所有更改"]),
     ("Activate Document", ["Activate Document", "Activer le document", "Activate Document", "Activate Document", "激活文档"]),
     ("Add Anchor Point", ["Add Anchor Point", "Ajouter un point d'ancrage", "Add Anchor Point", "Add Anchor Point", "添加锚点"]),
@@ -2284,12 +2284,12 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
     ),
     ("Delete Workspace…", ["Delete Workspace…", "Supprimer l'espace de travail…", "Delete Workspace…", "Delete Workspace…", "删除工作区…"]),
     (
-        "DesignCraft Website…",
-        ["DesignCraft Website…", "Site web de DesignCraft…", "DesignCraft Website…", "DesignCraft Website…", "DesignCraft 网站…"],
+        "SnipeDesign Website…",
+        ["SnipeDesign Website…", "Site web de SnipeDesign…", "SnipeDesign Website…", "SnipeDesign Website…", "SnipeDesign 网站…"],
     ),
     (
-        "DesignCraft on GitHub…",
-        ["DesignCraft on GitHub…", "DesignCraft sur GitHub…", "DesignCraft on GitHub…", "DesignCraft on GitHub…", "DesignCraft 在 GitHub 上…"],
+        "SnipeDesign on GitHub…",
+        ["SnipeDesign on GitHub…", "SnipeDesign sur GitHub…", "SnipeDesign on GitHub…", "SnipeDesign on GitHub…", "SnipeDesign 在 GitHub 上…"],
     ),
     (
         "Detach All Objects from Parent",
@@ -3146,7 +3146,7 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
         ["Cross-Reference Format", "Format de référence croisée", "Cross-Reference Format", "Cross-Reference Format", "交叉引用格式"],
     ),
     ("Delete Workspace", ["Delete Workspace", "Supprimer l'espace de travail", "Delete Workspace", "Delete Workspace", "删除工作区"]),
-    ("DesignCraft", ["DesignCraft", "DesignCraft", "DesignCraft", "DesignCraft", "DesignCraft"]),
+    ("SnipeDesign", ["SnipeDesign", "SnipeDesign", "SnipeDesign", "SnipeDesign", "SnipeDesign"]),
     ("Display Performance", ["Display Performance", "Performances d'affichage", "Display Performance", "Display Performance", "显示性能"]),
     ("Document Grid", ["Document Grid", "Grille du document", "Document Grid", "Document Grid", "文档网格"]),
     (
@@ -3506,8 +3506,8 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
     ("Utilities", ["Utilities", "Utilitaires", "Utilities", "Utilities", "实用程序"]),
     ("Variable Font", ["Variable Font", "Police variable", "Variable Font", "Variable Font", "可变字体"]),
     (
-        "Welcome to DesignCraft",
-        ["Welcome to DesignCraft", "Bienvenue dans DesignCraft", "Welcome to DesignCraft", "Welcome to DesignCraft", "欢迎使用 DesignCraft"],
+        "Welcome to SnipeDesign",
+        ["Welcome to SnipeDesign", "Bienvenue dans SnipeDesign", "Welcome to SnipeDesign", "Welcome to SnipeDesign", "欢迎使用 SnipeDesign"],
     ),
     ("When Scaling", ["When Scaling", "Lors du redimensionnement", "When Scaling", "When Scaling", "缩放时"]),
     ("[Basic] (working) ▾", ["[Basic] (working) ▾", "[De base] (de travail) ▾", "[Basic] (working) ▾", "[Basic] (working) ▾", "[基本] (工作区) ▾"]),
@@ -3525,13 +3525,13 @@ pub(super) const TABLE: &[(&str, [&str; 5])] = &[
         ],
     ),
     (
-        "discord.gg/artcraft — help, feedback and show-and-tell",
+        "discord.gg/vs3eh5YhX — help, feedback and show-and-tell",
         [
-            "discord.gg/artcraft — help, feedback and show-and-tell",
-            "discord.gg/artcraft : aide, retours et présentation de vos créations",
-            "discord.gg/artcraft — help, feedback and show-and-tell",
-            "discord.gg/artcraft — help, feedback and show-and-tell",
-            "discord.gg/artcraft — 帮助、反馈和展示",
+            "discord.gg/vs3eh5YhX — help, feedback and show-and-tell",
+            "discord.gg/vs3eh5YhX : aide, retours et présentation de vos créations",
+            "discord.gg/vs3eh5YhX — help, feedback and show-and-tell",
+            "discord.gg/vs3eh5YhX — help, feedback and show-and-tell",
+            "discord.gg/vs3eh5YhX — 帮助、反馈和展示",
         ],
     ),
     (

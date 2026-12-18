@@ -1,8 +1,8 @@
 //! Modal dialogs. Each dialog keeps its fields in a JSON map so the control channel can set them
 //! (`ui.dialog.set {field, value}`) and confirm them (`ui.dialog.confirm`) like a user would.
 
-use designcraft_doc::SpreadRef;
-use designcraft_geom::{Unit, format_measure, units::parse_measure};
+use snipedesign_doc::SpreadRef;
+use snipedesign_geom::{Unit, format_measure, units::parse_measure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -48,11 +48,11 @@ pub(crate) struct MovePagesSource {
     uid: u64,
     identity_epoch: u64,
     removal_seq: u64,
-    page_order: Vec<designcraft_doc::PageId>,
+    page_order: Vec<snipedesign_doc::PageId>,
 }
 
 impl MovePagesSource {
-    fn capture(st: &designcraft_engine::DocState) -> Self {
+    fn capture(st: &snipedesign_engine::DocState) -> Self {
         Self {
             uid: st.uid,
             identity_epoch: st.identity_epoch,
@@ -61,12 +61,12 @@ impl MovePagesSource {
         }
     }
 
-    fn matches(&self, st: &designcraft_engine::DocState) -> bool {
+    fn matches(&self, st: &snipedesign_engine::DocState) -> bool {
         if st.uid != self.uid || st.identity_epoch != self.identity_epoch {
             return false;
         }
         if st.page_removal_seq != self.removal_seq {
-            let survives = |id: &designcraft_doc::PageId| {
+            let survives = |id: &snipedesign_doc::PageId| {
                 self.removal_seq >= st.page_removed_floor && st.page_removed_at.get(id).is_none_or(|&seq| seq <= self.removal_seq)
             };
             if !self.page_order.iter().all(survives) {
@@ -99,7 +99,7 @@ pub struct Dialog {
     /// The document contents the dialog opened with (Diagonal Lines), held while it is open: an
     /// edit replaces them, so a dialog whose document holds other contents knows it was edited.
     #[serde(skip)]
-    pub contents: Option<std::sync::Arc<designcraft_doc::Document>>,
+    pub contents: Option<std::sync::Arc<snipedesign_doc::Document>>,
     /// The document `(uid, identity_epoch)` the dialog opened on, when confirmation must stay on it.
     #[serde(skip)]
     pub(crate) document: Option<(u64, u64)>,
@@ -124,7 +124,7 @@ impl Dialog {
             "contactSheet" => json!({"columns": 3, "rows": 4, "gutter": "6pt", "margin": "36pt"}),
             "goToPage" => json!({"page": "1"}),
             "applyParent" => json!({"parent": "", "pages": "1"}),
-            "epubExport" => json!({"split": false, "mode": "style", "style": designcraft_doc::BASIC_PARAGRAPH, "coverImage": ""}),
+            "epubExport" => json!({"split": false, "mode": "style", "style": snipedesign_doc::BASIC_PARAGRAPH, "coverImage": ""}),
             "qrCode" => json!({"type": "url", "content": "https://", "color": "[Black]"}),
             "insertTable" => json!({"bodyRows": 4, "columns": 4, "headerRows": 0, "footerRows": 0}),
             "convertTextToTable" => json!({"columnSeparator": "tab", "rowSeparator": "paragraph", "columns": 1}),
@@ -173,7 +173,7 @@ impl Dialog {
             let marks = custom.as_ref().and_then(|c| c.get("marks")).and_then(Value::as_array).cloned().unwrap_or_default();
             for (i, m) in marks.iter().enumerate() {
                 fields.insert(format!("mark.{i}.text"), m.get("text").cloned().unwrap_or(json!("")));
-                fields.insert(format!("mark.{i}.charStyle"), m.get("charStyle").cloned().unwrap_or(json!(designcraft_doc::NO_CHAR_STYLE)));
+                fields.insert(format!("mark.{i}.charStyle"), m.get("charStyle").cloned().unwrap_or(json!(snipedesign_doc::NO_CHAR_STYLE)));
             }
             fields.insert("markCount".into(), json!(marks.len()));
             fields.insert("marksAfter".into(), custom.as_ref().and_then(|c| c.get("after")).cloned().unwrap_or(json!("double")));
@@ -208,7 +208,7 @@ impl Dialog {
         }
         self.fields.insert(key.into(), value);
         before.is_some_and(|(object_mode, params)| {
-            object_mode != self.b("objectMode") || !designcraft_engine::cmd::same_find_domain(&params, &find_change_params(self))
+            object_mode != self.b("objectMode") || !snipedesign_engine::cmd::same_find_domain(&params, &find_change_params(self))
         })
     }
 
@@ -242,7 +242,7 @@ impl Dialog {
     /// display, so reading the points back from it would lose what the field was given ("3 cm" in picas).
     fn exact(&self, k: &str, text: &str, unit: Unit) -> Option<f64> {
         let points = self.fields.get(&format!("_pt.{k}"))?.as_f64()?;
-        (designcraft_geom::format_measure(points, unit) == text).then_some(points)
+        (snipedesign_geom::format_measure(points, unit) == text).then_some(points)
     }
     /// Commits the measure `points` to the field `k`: its text in the document's unit, and the exact points beside it.
     pub(crate) fn set_measure(&mut self, k: &str, points: f64) -> String {
@@ -252,7 +252,7 @@ impl Dialog {
     /// [`set_measure`](Self::set_measure) in `unit`: the vertical ruler unit for a height field, which shows and reads
     /// its own unit while the dialog is open.
     pub(crate) fn set_measure_in(&mut self, k: &str, points: f64, unit: Unit) -> String {
-        let shown = designcraft_geom::format_measure(points, unit);
+        let shown = snipedesign_geom::format_measure(points, unit);
         self.fields.insert(k.into(), json!(shown));
         self.fields.insert(format!("_pt.{k}"), json!(points));
         shown
@@ -276,7 +276,7 @@ fn index_reference_source(app: &DesignApp) -> Option<Value> {
     let st = app.session.active()?;
     let selection = st.selection.text.filter(|t| t.cell.is_none())?;
     let story = st.doc.story(selection.story)?;
-    let topic = designcraft_doc::xref::clean(story.slice(selection.range()));
+    let topic = snipedesign_doc::xref::clean(story.slice(selection.range()));
     // Revert preserves the open document's UID but replaces the state this draft was opened from.
     Some(json!({"document": st.uid, "epoch": st.identity_epoch, "selection": selection, "topic": topic}))
 }
@@ -465,7 +465,7 @@ mod color_theme_tests {
     /// page before that one rather than at the end.
     #[test]
     fn insert_pages_before_a_page_past_the_end_goes_before_the_last() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"pages": 4, "facingPages": false})).unwrap();
         let ids = |app: &DesignApp| {
             let d = &app.session.doc().unwrap().doc;
@@ -531,10 +531,10 @@ mod color_theme_tests {
     /// undo step. The Paragraph Spacing Limit is set from the dialog too.
     #[test]
     fn text_frame_options_preview_shows_the_change_until_ok_or_cancel() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let r = app.run("frame.create", json!({"rect": [36, 36, 336, 236], "content": "text", "text": "Hello"})).unwrap();
-        let id = designcraft_doc::ItemId(r["id"].as_u64().unwrap());
+        let id = snipedesign_doc::ItemId(r["id"].as_u64().unwrap());
         app.run("selection.set", json!({"ids": [id.0]})).unwrap();
         let opts = |app: &DesignApp| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.clone();
         let open = |app: &mut DesignApp| {
@@ -589,16 +589,16 @@ mod color_theme_tests {
     /// frame while a preview pushes the caret's line into the next frame of the thread.
     #[test]
     fn text_frame_options_keep_their_frame_while_the_preview_reflows_the_caret() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": text})).unwrap();
         let b = app.run("frame.create", json!({"rect": [36, 200, 300, 700], "content": "text", "text": "", "caret": false})).unwrap();
         let (a, b, sid) =
-            (designcraft_doc::ItemId(a["id"].as_u64().unwrap()), designcraft_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
+            (snipedesign_doc::ItemId(a["id"].as_u64().unwrap()), snipedesign_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
         app.run("text.thread", json!({"from": a.0, "to": b.0})).unwrap();
         let shown = |app: &DesignApp, f| {
-            let cs = designcraft_compose::compose_story(&app.session.doc().unwrap().doc, designcraft_doc::StoryId(sid), &Default::default());
+            let cs = snipedesign_compose::compose_story(&app.session.doc().unwrap().doc, snipedesign_doc::StoryId(sid), &Default::default());
             cs.frame(f).unwrap().range.clone()
         };
         let caret = shown(&app, a).end - 1;
@@ -622,17 +622,17 @@ mod color_theme_tests {
     /// dialog shows the one Inset of the oval and keeps the link on: both follow the frame it changes.
     #[test]
     fn text_frame_options_from_the_type_tool_show_the_inset_of_the_caret_frame() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let text = (0..40).map(|i| format!("Line {i} of the threaded story.")).collect::<Vec<_>>().join(" ");
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": text})).unwrap();
         let b =
             app.run("frame.create", json!({"rect": [36, 200, 300, 700], "shape": "ellipse", "content": "text", "text": "", "caret": false})).unwrap();
         let (a, b, sid) =
-            (designcraft_doc::ItemId(a["id"].as_u64().unwrap()), designcraft_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
+            (snipedesign_doc::ItemId(a["id"].as_u64().unwrap()), snipedesign_doc::ItemId(b["id"].as_u64().unwrap()), a["story"].as_u64().unwrap());
         app.run("text.thread", json!({"from": a.0, "to": b.0})).unwrap();
         app.run("object.textFrameOptions", json!({"ids": [a.0], "inset": [1, 2, 3, 4]})).unwrap();
-        let cs = designcraft_compose::compose_story(&app.session.doc().unwrap().doc, designcraft_doc::StoryId(sid), &Default::default());
+        let cs = snipedesign_compose::compose_story(&app.session.doc().unwrap().doc, snipedesign_doc::StoryId(sid), &Default::default());
         let caret = cs.frame(b).unwrap().range.start + 2;
         app.run("text.select", json!({"story": sid, "anchor": caret})).unwrap();
         let mut d = Dialog::new("textFrameOptions", json!({}));
@@ -646,12 +646,12 @@ mod color_theme_tests {
     /// document became active.
     #[test]
     fn text_frame_options_preview_goes_from_its_document_after_another_becomes_active() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let make = |app: &mut crate::DesignApp| {
             app.run("file.new", json!({})).unwrap();
             let r = app.run("frame.create", json!({"rect": [36, 36, 300, 300], "content": "text", "text": "Hello"})).unwrap();
             app.run("text.select", json!({"story": r["story"], "anchor": 2})).unwrap();
-            designcraft_doc::ItemId(r["id"].as_u64().unwrap())
+            snipedesign_doc::ItemId(r["id"].as_u64().unwrap())
         };
         let a = make(&mut app);
         let first = |app: &DesignApp| {
@@ -686,7 +686,7 @@ mod color_theme_tests {
     /// frame the dialog stored; OK is refused instead of changing the new frame.
     #[test]
     fn text_frame_options_from_the_type_tool_are_refused_after_undo_reuses_the_frame_id() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "First"})).unwrap();
         app.run("text.select", json!({"story": a["story"], "anchor": 1})).unwrap();
@@ -700,7 +700,7 @@ mod color_theme_tests {
         app.ui.dialog = Some(d);
         let err = confirm(&mut app).unwrap_err().to_string();
         assert!(err.contains("changed after the dialog opened"), "{err}");
-        let b = designcraft_doc::ItemId(b["id"].as_u64().unwrap());
+        let b = snipedesign_doc::ItemId(b["id"].as_u64().unwrap());
         assert_eq!(app.session.doc().unwrap().doc.item(b).unwrap().text_frame().unwrap().options.columns, 1, "the new frame is unchanged");
     }
 
@@ -708,9 +708,9 @@ mod color_theme_tests {
     /// put back the document from before the Undo.
     #[test]
     fn undo_during_a_text_frame_options_preview_is_kept() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let columns =
-            |app: &DesignApp, id: designcraft_doc::ItemId| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.columns;
+            |app: &DesignApp, id: snipedesign_doc::ItemId| app.session.doc().unwrap().doc.item(id).unwrap().text_frame().unwrap().options.columns;
         let open = |app: &mut DesignApp| {
             let mut d = Dialog::new("textFrameOptions", json!({}));
             seed_text_frame_options(app, &mut d);
@@ -723,7 +723,7 @@ mod color_theme_tests {
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "First"})).unwrap();
         let b = app.run("frame.create", json!({"rect": [36, 200, 300, 300], "content": "text", "text": "Second", "caret": false})).unwrap();
-        let (a_id, b_id) = (designcraft_doc::ItemId(a["id"].as_u64().unwrap()), designcraft_doc::ItemId(b["id"].as_u64().unwrap()));
+        let (a_id, b_id) = (snipedesign_doc::ItemId(a["id"].as_u64().unwrap()), snipedesign_doc::ItemId(b["id"].as_u64().unwrap()));
         app.run("text.select", json!({"story": a["story"], "anchor": 1})).unwrap();
         open(&mut app);
         assert_eq!(columns(&app, a_id), 3, "previewed");
@@ -735,7 +735,7 @@ mod color_theme_tests {
         // A selected frame: OK applies the options to the document the Undo left.
         app.ui.dialog = None;
         let b = app.run("frame.create", json!({"rect": [36, 200, 300, 300], "content": "text", "text": "Second", "caret": false})).unwrap();
-        let b_id = designcraft_doc::ItemId(b["id"].as_u64().unwrap());
+        let b_id = snipedesign_doc::ItemId(b["id"].as_u64().unwrap());
         app.run("selection.set", json!({"ids": [a_id.0]})).unwrap();
         open(&mut app);
         app.run("edit.undo", json!({})).unwrap();
@@ -751,7 +751,7 @@ mod color_theme_tests {
     /// Undo during a Create Guides preview is kept when the dialog is canceled.
     #[test]
     fn undo_during_a_create_guides_preview_is_kept() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         app.run("frame.create", json!({"rect": [36, 36, 300, 300]})).unwrap();
@@ -771,7 +771,7 @@ mod color_theme_tests {
     /// Undo run by a script during a Create Guides preview is kept when the dialog is canceled.
     #[test]
     fn undo_in_a_script_during_a_preview_is_kept() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         app.run("frame.create", json!({"rect": [36, 36, 300, 300]})).unwrap();
@@ -792,7 +792,7 @@ mod color_theme_tests {
     /// again on the next update, and Cancel puts back the document from before the preview.
     #[test]
     fn a_script_that_fails_before_its_undo_keeps_the_document() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         app.run("frame.create", json!({"rect": [36, 36, 300, 300]})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
@@ -819,7 +819,7 @@ mod color_theme_tests {
     /// interaction too: Cancel in the preview's document still puts that document back.
     #[test]
     fn undo_in_another_document_keeps_a_dialogs_preview() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let mut d = Dialog::new(
@@ -859,7 +859,7 @@ mod color_theme_tests {
             (d, before)
         };
         // OK with the second document active.
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let (d, before) = open(&mut app);
         app.ui.dialog = Some(d);
         confirm(&mut app).unwrap();
@@ -867,7 +867,7 @@ mod color_theme_tests {
         assert_eq!(first.doc, before, "the preview goes from the first document");
         assert!(first.interaction.is_none());
         // Preview off with the second document active and in a gesture of its own.
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let (mut d, before) = open(&mut app);
         app.session.begin_interaction("Move").unwrap();
         d.fields.insert("preview".into(), json!(false));
@@ -899,7 +899,7 @@ mod color_theme_tests {
             ("hyphenation", json!({"hyphMinWord": 6, "preview": true}), "hyphMinWord", json!(8), hyphenation_preview),
         ];
         for (id, fields, key, value, write) in cases {
-            let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
             let frame = |app: &mut DesignApp| {
                 app.run("file.new", json!({})).unwrap();
                 let f = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Text", "caret": false})).unwrap();
@@ -956,7 +956,7 @@ mod color_theme_tests {
     /// is active, also when that document has no frame the dialog could take.
     #[test]
     fn a_text_frame_options_preview_stays_while_another_document_is_active() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let a = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "First"})).unwrap();
         app.run("text.select", json!({"story": a["story"], "anchor": 1})).unwrap();
@@ -979,7 +979,7 @@ mod color_theme_tests {
     /// dialog stays open with the reason, and nothing changes in either document until it ends.
     #[test]
     fn create_guides_ok_waits_for_another_documents_interaction() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let mut d = Dialog::new(
@@ -1015,7 +1015,7 @@ mod color_theme_tests {
     /// fixed with another document active, the preview does not start in that document.
     #[test]
     fn a_refused_ok_keeps_the_previews_document() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let mut d = Dialog::new(
@@ -1042,7 +1042,7 @@ mod color_theme_tests {
     /// the refusal's on the status line, so the refusal's reason shows again.
     #[test]
     fn a_hyphenation_refusal_shows_again_after_ok_was_refused() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let f = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Text", "caret": false})).unwrap();
         app.run("selection.set", json!({"ids": [f["id"]]})).unwrap();
@@ -1062,7 +1062,7 @@ mod color_theme_tests {
     /// there acts on that document without the preview, and Cancel then keeps the undo.
     #[test]
     fn a_script_that_undoes_in_the_previews_document_ends_the_preview() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let empty = app.session.active().unwrap().doc.clone();
         app.run("frame.create", json!({"rect": [36, 36, 300, 300]})).unwrap();
@@ -1084,7 +1084,7 @@ mod color_theme_tests {
     /// Effects opened in another document ends the open dialog's preview in its own document.
     #[test]
     fn opening_effects_ends_another_documents_preview() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let mut d = Dialog::new(
@@ -1109,7 +1109,7 @@ mod color_theme_tests {
     /// own document is active. Preview off in the other document then lets the dialog go.
     #[test]
     fn undo_keeps_a_dialogs_preview_in_its_document() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let write = |app: &mut DesignApp| {
             let mut d = app.ui.dialog.take().expect("the dialog is open");
             layout_dialog_preview(app, &mut d, "layout.createGuides", "Create Guides");
@@ -1160,7 +1160,7 @@ mod color_theme_tests {
     /// document instead of waiting for a document that is gone.
     #[test]
     fn a_preview_starts_again_after_its_document_closes() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let write = |app: &mut DesignApp| {
             let mut d = app.ui.dialog.take().expect("the dialog is open");
             layout_dialog_preview(app, &mut d, "layout.createGuides", "Create Guides");
@@ -1190,7 +1190,7 @@ mod color_theme_tests {
     /// interaction, and Cancel leaves that gesture open.
     #[test]
     fn ok_waits_for_a_gesture_that_replaced_a_dialogs_preview() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let gesture = |app: &DesignApp| app.session.active().unwrap().interaction.as_ref().map(|it| it.label.clone());
         app.run("file.new", json!({})).unwrap();
         let mut d = Dialog::new(
@@ -1218,7 +1218,7 @@ mod color_theme_tests {
     fn a_preview_does_not_replace_an_open_gesture() {
         let fields = json!({"rows": "2", "columns": "2", "rowGutter": "0", "columnGutter": "0", "fitTo": "page", "preview": true});
         for after_undo in [false, true] {
-            let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
             let write = |app: &mut DesignApp| {
                 let mut d = app.ui.dialog.take().expect("the dialog is open");
                 layout_dialog_preview(app, &mut d, "layout.createGuides", "Create Guides");
@@ -1250,7 +1250,7 @@ mod color_theme_tests {
     /// dialog never showed a preview; the gesture stays open.
     #[test]
     fn preview_off_clears_the_waiting_reason() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let fields = json!({"rows": "2", "columns": "2", "rowGutter": "0", "columnGutter": "0", "fitTo": "page", "preview": true});
         app.run("file.new", json!({})).unwrap();
         app.session.begin_interaction("Move").unwrap();
@@ -1266,7 +1266,7 @@ mod color_theme_tests {
     /// A Color Theme request in place of a previewing dialog takes that dialog's preview off.
     #[test]
     fn color_theme_request_ends_the_open_preview() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let fields = json!({"rows": "2", "columns": "2", "rowGutter": "0", "columnGutter": "0", "fitTo": "page", "preview": true});
         app.run("file.new", json!({})).unwrap();
         let mut d = Dialog::new("createGuides", fields);
@@ -1280,7 +1280,7 @@ mod color_theme_tests {
     /// `effects.dialog` refuses with an error when there is no document or nothing is selected.
     #[test]
     fn effects_dialog_refusals_are_errors() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         assert!(crate::effects_dialog::open(&mut app, "transparency").is_err(), "no document");
         app.run("file.new", json!({})).unwrap();
         assert_eq!(crate::effects_dialog::open(&mut app, "transparency").unwrap_err(), "Select an object.");
@@ -1292,7 +1292,7 @@ mod color_theme_tests {
     /// written into it, OK waits, and Cancel leaves it open.
     #[test]
     fn a_preview_with_the_dialogs_label_is_not_the_dialogs() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let fields = json!({"rows": "2", "columns": "2", "rowGutter": "0", "columnGutter": "0", "fitTo": "page", "preview": true});
         app.run("file.new", json!({})).unwrap();
         let mut d = Dialog::new("createGuides", fields.clone());
@@ -1337,7 +1337,7 @@ mod color_theme_tests {
             ("hyphenation", json!({"hyphMinWord": 6, "preview": true}), "hyphMinWord", json!(8), hyphenation_preview),
         ];
         for (id, fields, key, value, write) in cases {
-            let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             let f = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Text", "caret": false})).unwrap();
             app.run("selection.set", json!({"ids": [f["id"]]})).unwrap();
@@ -1386,7 +1386,7 @@ mod color_theme_tests {
     /// once, as the status line says it.
     #[test]
     fn the_preview_ended_status_is_announced() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let ctx = egui::Context::default();
         app.egui_ctx = Some(ctx.clone());
         app.run("file.new", json!({})).unwrap();
@@ -1419,7 +1419,7 @@ mod color_theme_tests {
     #[test]
     fn a_preview_taken_off_by_a_field_stays_with_its_document() {
         for back_to_shown in [false, true] {
-            let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+            let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
             let frame = |app: &mut DesignApp| {
                 app.run("file.new", json!({})).unwrap();
                 let f = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Text", "caret": false})).unwrap();
@@ -1461,7 +1461,7 @@ mod color_theme_tests {
     /// another document is not previewed, and back in the first document the reason shows again.
     #[test]
     fn a_refused_hyphenation_preview_shows_its_reason_again_in_its_document() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         let frame = |app: &mut DesignApp| {
             app.run("file.new", json!({})).unwrap();
             let f = app.run("frame.create", json!({"rect": [36, 36, 300, 120], "content": "text", "text": "Text", "caret": false})).unwrap();
@@ -1492,7 +1492,7 @@ mod color_theme_tests {
     /// in that document: OK waits for it, and Cancel leaves it open.
     #[test]
     fn a_dialog_without_a_recorded_interaction_does_not_own_an_open_one() {
-        let mut app = crate::DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let uid = app.session.active().unwrap().uid;
         app.session.begin_interaction("Move").unwrap();
@@ -1508,7 +1508,7 @@ mod color_theme_tests {
 
     #[test]
     fn toc_right_indent_separator_survives_the_dialog_and_update() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.newSample", json!({})).unwrap();
         open_toc(&mut app);
         app.ui.dialog.as_mut().unwrap().fields.insert(
@@ -1521,7 +1521,7 @@ mod color_theme_tests {
         if app.session.tool_id() == "tocPlace" {
             app.run("toc.place", json!({"x":36,"y":36})).unwrap();
         }
-        let separator = format!(" {} ", designcraft_doc::story::RIGHT_INDENT_TAB);
+        let separator = format!(" {} ", snipedesign_doc::story::RIGHT_INDENT_TAB);
         let d = &app.session.doc().unwrap().doc;
         let toc = d.toc.as_ref().unwrap();
         assert_eq!(toc.entries[0].separator.as_deref(), Some(separator.as_str()));
@@ -1542,7 +1542,7 @@ mod color_theme_tests {
 
     #[test]
     fn color_theme_cancel_is_read_only_and_confirm_adds_the_preview() {
-        let mut app = DesignApp::new(designcraft_engine::Session::new(), crate::Services::default());
+        let mut app = DesignApp::new(snipedesign_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let theme = json!({"name":"Fashion", "colors":["#102030", "#f0a020"]});
@@ -1592,7 +1592,7 @@ pub fn open_pdf_export(app: &mut DesignApp) {
 /// File › Export EPUB…: the EPUB Export Options dialog, seeded from the document's Split
 /// Document setting.
 pub fn open_epub_export(app: &mut DesignApp) {
-    use designcraft_doc::EpubSplit;
+    use snipedesign_doc::EpubSplit;
     let split = app.session.active().map(|st| st.doc.settings.epub_split.clone()).unwrap_or_default();
     let fields = match split {
         EpubSplit::Off => json!({}),
@@ -1603,8 +1603,8 @@ pub fn open_epub_export(app: &mut DesignApp) {
 }
 
 /// The Split Document setting the EPUB Export Options dialog's fields describe.
-fn epub_export_split(d: &Dialog) -> designcraft_doc::EpubSplit {
-    use designcraft_doc::EpubSplit;
+fn epub_export_split(d: &Dialog) -> snipedesign_doc::EpubSplit {
+    use snipedesign_doc::EpubSplit;
     if !d.b("split") {
         EpubSplit::Off
     } else if d.s("mode") == "exportTags" {
@@ -1683,8 +1683,8 @@ fn apply_pdf_preset(d: &mut Dialog, preset: &str) {
 
 /// The first frame Text Frame Options changes: the first selected item, the frame that shows the
 /// caret, or the first frame holding selected text.
-fn options_frame(app: &DesignApp) -> Option<designcraft_doc::ItemId> {
-    designcraft_engine::cmd::text_frame_options_frames(&app.session).first().copied()
+fn options_frame(app: &DesignApp) -> Option<snipedesign_doc::ItemId> {
+    snipedesign_engine::cmd::text_frame_options_frames(&app.session).first().copied()
 }
 
 /// The selected text frame's width (its own, before rotation).
@@ -1694,7 +1694,7 @@ fn selected_frame_width(app: &DesignApp) -> Option<f64> {
 }
 
 /// The options of the frame Text Frame Options shows.
-fn selected_frame_options(app: &DesignApp) -> Option<designcraft_doc::TextFrameOptions> {
+fn selected_frame_options(app: &DesignApp) -> Option<snipedesign_doc::TextFrameOptions> {
     let st = app.session.active()?;
     st.doc.item(options_frame(app)?)?.text_frame().map(|t| t.options.clone())
 }
@@ -1705,7 +1705,7 @@ fn selected_frames_have_even_insets(app: &DesignApp) -> bool {
     let Some(st) = app.session.active() else {
         return true;
     };
-    let ids = designcraft_engine::cmd::text_frame_options_frames(&app.session);
+    let ids = snipedesign_engine::cmd::text_frame_options_frames(&app.session);
     ids.iter().filter_map(|id| st.doc.item(*id)?.text_frame()).all(|t| t.options.inset.iter().all(|v| (v - t.options.inset[0]).abs() < 1e-9))
 }
 
@@ -1716,15 +1716,15 @@ fn selected_frames_have_even_insets(app: &DesignApp) -> bool {
 /// the sides left as shown.
 fn selected_frame_is_shaped(app: &DesignApp) -> bool {
     let Some(st) = app.session.active() else { return false };
-    let shaped = |fid: designcraft_doc::ItemId| -> Option<bool> {
+    let shaped = |fid: snipedesign_doc::ItemId| -> Option<bool> {
         let item = st.doc.item(fid)?;
         if item.text_frame()?.options.path.is_some() {
             return Some(false);
         }
-        let bp = if item.corners.is_none() { item.path.to_bezpath() } else { designcraft_geom::corners::apply(&item.path, &item.corners) };
-        Some(designcraft_compose::FrameOutline::new(&bp, 0.0).is_some())
+        let bp = if item.corners.is_none() { item.path.to_bezpath() } else { snipedesign_geom::corners::apply(&item.path, &item.corners) };
+        Some(snipedesign_compose::FrameOutline::new(&bp, 0.0).is_some())
     };
-    let ids = designcraft_engine::cmd::text_frame_options_frames(&app.session);
+    let ids = snipedesign_engine::cmd::text_frame_options_frames(&app.session);
     !ids.is_empty() && ids.iter().all(|&fid| shaped(fid).unwrap_or(false))
 }
 
@@ -1778,7 +1778,7 @@ fn seed_text_frame_options(app: &DesignApp, d: &mut Dialog) {
 }
 
 /// The active document's baseline grid (the default one without a document).
-pub(crate) fn document_grid(app: &DesignApp) -> designcraft_doc::BaselineGrid {
+pub(crate) fn document_grid(app: &DesignApp) -> snipedesign_doc::BaselineGrid {
     app.session.active().map(|s| s.doc.settings.baseline_grid.clone()).unwrap_or_default()
 }
 
@@ -1786,17 +1786,17 @@ pub(crate) fn document_grid(app: &DesignApp) -> designcraft_doc::BaselineGrid {
 /// frame's width, a Fixed Number column shows the width it gets. Without a custom baseline grid of
 /// its own, the frame shows `doc_grid`'s start and increment.
 pub(crate) fn text_frame_fields(
-    o: &designcraft_doc::TextFrameOptions,
+    o: &snipedesign_doc::TextFrameOptions,
     units: Unit,
     frame_width: Option<f64>,
-    doc_grid: &designcraft_doc::BaselineGrid,
+    doc_grid: &snipedesign_doc::BaselineGrid,
 ) -> Value {
     let fm = |v: f64| json!(format_measure(v, units));
     // Fixed Number: the width each column gets in the frame (shown, as in InDesign).
     let inner = frame_width.map(|w| w - o.inset[1] - o.inset[3]).unwrap_or(0.0);
     let n = o.columns.max(1) as f64;
     let width = match o.columns_kind {
-        designcraft_doc::ColumnsKind::FixedWidth if o.column_width > 0.0 => o.column_width,
+        snipedesign_doc::ColumnsKind::FixedWidth if o.column_width > 0.0 => o.column_width,
         _ => ((inner - o.gutter * (n - 1.0)) / n).max(0.0),
     };
     let kind = |v: Value| v.as_str().unwrap_or_default().to_string();
@@ -1804,10 +1804,10 @@ pub(crate) fn text_frame_fields(
     let grid = o.baseline_grid.unwrap_or_else(|| {
         let g = doc_grid;
         let relative_to = match g.relative_to {
-            designcraft_doc::GridRelative::TopOfPage => designcraft_doc::FrameGridRelative::TopOfPage,
-            designcraft_doc::GridRelative::TopMargin => designcraft_doc::FrameGridRelative::TopMargin,
+            snipedesign_doc::GridRelative::TopOfPage => snipedesign_doc::FrameGridRelative::TopOfPage,
+            snipedesign_doc::GridRelative::TopMargin => snipedesign_doc::FrameGridRelative::TopMargin,
         };
-        designcraft_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
+        snipedesign_doc::FrameBaselineGrid { start: g.start, increment: g.increment, relative_to }
     });
     json!({
         "columns": o.columns, "gutter": fm(o.gutter),
@@ -1821,7 +1821,7 @@ pub(crate) fn text_frame_fields(
         "columnRuleTint": percent(o.column_rule_tint), "columnRuleTopInset": fm(o.column_rule_top_inset),
         "columnRuleBottomInset": fm(o.column_rule_bottom_inset), "columnRuleOffset": fm(o.column_rule_offset),
         "autoSize": serde_json::to_value(o.auto_size).unwrap_or(Value::Null),
-        "autoSizeReference": designcraft_engine::autosize::REFERENCES.get(usize::from(o.auto_size_ref)).copied().unwrap_or("topCenter"),
+        "autoSizeReference": snipedesign_engine::autosize::REFERENCES.get(usize::from(o.auto_size_ref)).copied().unwrap_or("topCenter"),
         "useMinimumHeight": o.auto_size_use_min_height, "minimumHeight": fm(o.auto_size_min_height),
         "useMinimumWidth": o.auto_size_use_min_width, "minimumWidth": fm(o.auto_size_min_width),
         "noLineBreaks": o.auto_size_no_line_breaks,
@@ -1831,7 +1831,7 @@ pub(crate) fn text_frame_fields(
 }
 
 /// The document's revision without a preview on top: the one the open gesture began at.
-fn base_revision(st: &designcraft_engine::DocState) -> u64 {
+fn base_revision(st: &snipedesign_engine::DocState) -> u64 {
     st.interaction.as_ref().map_or(st.revision, |it| it.revision)
 }
 
@@ -1842,7 +1842,7 @@ fn typing_frame_ids(app: &DesignApp) -> Option<Value> {
     if !st.selection.items.is_empty() || st.selection.text.is_none() {
         return None;
     }
-    let ids: Vec<u64> = designcraft_engine::cmd::text_frame_options_frames(&app.session).iter().map(|f| f.0).collect();
+    let ids: Vec<u64> = snipedesign_engine::cmd::text_frame_options_frames(&app.session).iter().map(|f| f.0).collect();
     Some(json!(ids))
 }
 
@@ -1960,7 +1960,7 @@ pub(crate) fn record_preview_owner(app: &DesignApp, d: &mut Dialog) {
 
 /// Whether `st`'s open interaction is the one the dialog's preview was begun in, and not one that
 /// replaced it. A dialog that records no interaction does not own any open interaction.
-fn is_preview_interaction(st: &designcraft_engine::DocState, d: &Dialog) -> bool {
+fn is_preview_interaction(st: &snipedesign_engine::DocState, d: &Dialog) -> bool {
     let Some(it) = st.interaction.as_ref() else { return false };
     d.fields.get(PREVIEW_INTERACTION).and_then(Value::as_u64) == Some(it.id)
 }
@@ -2015,7 +2015,7 @@ pub(crate) fn preview_in_other_document(app: &DesignApp, d: &mut Dialog) -> bool
     if d.fields.get(PREVIEW_DOC).and_then(Value::as_u64).is_none_or(|uid| Some(uid) == active) {
         // A gesture open in the document, and not the preview's own: the update would be written
         // into it, or a new preview would replace it.
-        let ours = |st: &designcraft_engine::DocState| {
+        let ours = |st: &snipedesign_engine::DocState| {
             (d.fields.contains_key(PREVIEWED) || d.fields.contains_key(PREVIEW_INTERACTION)) && is_preview_interaction(st, d)
         };
         if let Some(st) = app.session.active()
@@ -2079,7 +2079,7 @@ pub(crate) fn runs_history(id: &str, params: &Value) -> bool {
         "script.run" => params
             .get("text")
             .and_then(Value::as_str)
-            .and_then(|t| designcraft_engine::script::parse(t).ok())
+            .and_then(|t| snipedesign_engine::script::parse(t).ok())
             .is_some_and(|steps| steps.iter().any(|s| matches!(s.command.as_str(), "edit.undo" | "edit.redo" | "script.run"))),
         _ => false,
     }
@@ -2600,7 +2600,7 @@ fn confirm_file_info(app: &mut DesignApp, d: &Dialog) -> Result<Value, String> {
         .filter(|(key, _)| *key != "keywords" || keywords_edited)
         .map(|(key, _)| {
             let v = match d.fields.get(*key) {
-                Some(Value::String(s)) if *key == "keywords" => json!(designcraft_doc::file_info::parse_keywords_keeping(s, &stored)),
+                Some(Value::String(s)) if *key == "keywords" => json!(snipedesign_doc::file_info::parse_keywords_keeping(s, &stored)),
                 Some(v) => v.clone(),
                 None => Value::Null,
             };
@@ -2750,7 +2750,7 @@ pub(crate) fn dialog_title(app: &DesignApp, d: &Dialog) -> String {
         crate::package_dialog::ID => crate::i18n::tr(&app.ui.language, "Package"),
         crate::package_dialog::INSTRUCTIONS => crate::i18n::tr(&app.ui.language, "Printing Instructions"),
         crate::object_style_dialog::ID => crate::i18n::tr(&app.ui.language, crate::object_style_dialog::title(d)),
-        id => match id.strip_prefix("cmd:").and_then(designcraft_engine::find_command) {
+        id => match id.strip_prefix("cmd:").and_then(snipedesign_engine::find_command) {
             Some(c) => crate::i18n::tr(&app.ui.language, c.label.trim_end_matches('…')),
             None => crate::i18n::tr(&app.ui.language, "Dialog"),
         },
@@ -3202,10 +3202,10 @@ fn confirm_part1(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             match &r {
                 Ok(v) => {
                     // The view scrolls the row to its middle, at the same zoom, on the row's page or another.
-                    let spread = serde_json::from_value::<designcraft_doc::SpreadRef>(v["spread"].clone()).ok();
+                    let spread = serde_json::from_value::<snipedesign_doc::SpreadRef>(v["spread"].clone()).ok();
                     let bounds = v["rowBounds"].as_array().and_then(|a| {
                         let n: Vec<f64> = a.iter().filter_map(Value::as_f64).collect();
-                        (n.len() == 4).then(|| designcraft_geom::Rect::new(n[0], n[1], n[2], n[3]))
+                        (n.len() == 4).then(|| snipedesign_geom::Rect::new(n[0], n[1], n[2], n[3]))
                     });
                     if let (Some(spread), Some(b)) = (spread, bounds) {
                         crate::canvas::go_to_spread_rect(app, spread, b);
@@ -3366,7 +3366,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let replace = d.s("replaceWith");
             app.run(
                 "style.paragraph.delete",
-                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designcraft_doc::BASIC_PARAGRAPH) } else { json!(replace) }}),
+                json!({"name": name, "replaceWith": if replace.is_empty() { json!(snipedesign_doc::BASIC_PARAGRAPH) } else { json!(replace) }}),
             )
         }
         "paragraphLocal" => {
@@ -3431,7 +3431,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
                 // A new style sets only what was filled in.
                 chars.retain(|_, v| !v.is_null());
                 let mut params = json!({"name": if rename.is_empty() { "Character Style 1" } else { rename.as_str() }, "chars": chars});
-                if let Some(b) = based.filter(|b| b != designcraft_doc::NO_CHAR_STYLE) {
+                if let Some(b) = based.filter(|b| b != snipedesign_doc::NO_CHAR_STYLE) {
                     params["basedOn"] = json!(b);
                 }
                 // Apply Style to Selection.
@@ -3444,7 +3444,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             } else {
                 let mut params = json!({"name": name, "chars": chars});
                 if let Some(b) = based {
-                    params["basedOn"] = if b == designcraft_doc::NO_CHAR_STYLE { Value::Null } else { json!(b) };
+                    params["basedOn"] = if b == snipedesign_doc::NO_CHAR_STYLE { Value::Null } else { json!(b) };
                 }
                 if !rename.is_empty() && rename != name {
                     params["rename"] = json!(rename);
@@ -3465,7 +3465,7 @@ fn confirm_part2(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let replace = d.s("replaceWith");
             app.run(
                 "style.character.delete",
-                json!({"name": name, "replaceWith": if replace.is_empty() { json!(designcraft_doc::NO_CHAR_STYLE) } else { json!(replace) }}),
+                json!({"name": name, "replaceWith": if replace.is_empty() { json!(snipedesign_doc::NO_CHAR_STYLE) } else { json!(replace) }}),
             )
         }
         "swatchOptions" | "colorGroupOptions" | "layerSettings" => {
@@ -3517,7 +3517,7 @@ fn confirm_part3(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         "colorSettings" => {
             let r = app.run("color.settings", json!({"rgb": d.s("rgb"), "cmyk": d.s("cmyk"), "intent": d.s("intent"), "bpc": d.b("bpc")}))?;
-            app.ui.color_settings = Some(designcraft_color::cms::active_settings());
+            app.ui.color_settings = Some(snipedesign_color::cms::active_settings());
             app.canvas.shown = None;
             Ok(r)
         }
@@ -3696,7 +3696,7 @@ fn confirm_part4(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
             let mut prefs = json!({"scaleStrokes": d.b("scaleStrokes"), "dimensionsIncludeStroke": d.b("dimensionsIncludeStroke"), "transformationsAreTotals": d.b("transformationsAreTotals"), "absolutePageNumbers": d.b("absolutePageNumbers"), "highlightHj": d.b("highlightHj"), "highlightKeeps": d.b("highlightKeeps"), "highlightCustomTracking": d.b("highlightCustomTracking"), "highlightSubstitutedFonts": d.b("highlightSubstitutedFonts"), "richBlackOutput": d.b("richBlackOutput"), "typographersQuotes": d.b("typographersQuotes"), "showFontNamesInEnglish": d.b("showFontNamesInEnglish"), "smartTextReflow": d.b("smartTextReflow"),
                     "autocorrect": d.b("autocorrect"), "showAddedText": d.b("showAddedText"), "showNoteAnchors": d.b("showNoteAnchors"),
                     "recoveryMinutes": d.n("recoveryMinutes").unwrap_or(0.5), "linkTextFiles": d.b("linkTextFiles"),
-                    "recentFilesMax": d.n("recentFilesMax").unwrap_or(20.0).clamp(0.0, f64::from(designcraft_engine::MAX_RECENT_FILES)) as u32,
+                    "recentFilesMax": d.n("recentFilesMax").unwrap_or(20.0).clamp(0.0, f64::from(snipedesign_engine::MAX_RECENT_FILES)) as u32,
                     "autocorrectList": d.s("autocorrectText").lines().filter_map(|l| {
                         let (a, b) = l.split_once('→').or_else(|| l.split_once("->"))?;
                         let (a, b) = (a.trim().to_lowercase(), b.trim().to_string());
@@ -3709,7 +3709,7 @@ fn confirm_part4(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
                 prefs["rtlFeatures"] = json!(d.b("rtlFeatures"));
             }
             // Save documents as (File Handling): only a format the dialog shows.
-            if let Some(format) = Some(d.s("saveFormat")).filter(|f| f == "designcraft" || f == "idml") {
+            if let Some(format) = Some(d.s("saveFormat")).filter(|f| f == "snipedesign" || f == "idml") {
                 prefs["saveFormat"] = json!(format);
             }
             // No document open: the Units & Increments new documents start with, saved with the
@@ -3919,7 +3919,7 @@ fn confirm_part5(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         "updateLink" => crate::panels::properties::run_update_links(app, d.fields.get("target").cloned().unwrap_or_else(|| json!({}))),
         "idmlLoss" => {
-            let answer = if d.b("asDesigncraft") { crate::menus::LossyAnswer::SaveAsDesigncraft } else { crate::menus::LossyAnswer::SaveAnyway };
+            let answer = if d.b("asSnipeDesign") { crate::menus::LossyAnswer::SaveAsSnipeDesign } else { crate::menus::LossyAnswer::SaveAnyway };
             if matches!(answer, crate::menus::LossyAnswer::SaveAnyway)
                 && d.b("dontAskAgain")
                 && let Some(uid) = d.fields.get("uid").and_then(Value::as_u64)
@@ -4140,7 +4140,7 @@ fn confirm_part6(app: &mut DesignApp, d: Dialog) -> Result<Value, String> {
         }
         id if id.starts_with("cmd:") => {
             let cid = &id[4..];
-            let doc = designcraft_engine::find_command(cid).map_or("", |c| c.params);
+            let doc = snipedesign_engine::find_command(cid).map_or("", |c| c.params);
             // The document's layout names: a `layout` that is one of them is that layout's name, whatever it parses as
             // (a layout named "0" is not layout 0). The form picks the layout from these names.
             let layout_names: Vec<String> =
@@ -4221,17 +4221,17 @@ fn grep_error(p: &str) -> Option<String> {
     if p.is_empty() {
         return None;
     }
-    designcraft_compose::grep::Grep::new(p, Default::default()).err().map(|e| e.to_string())
+    snipedesign_compose::grep::Grep::new(p, Default::default()).err().map(|e| e.to_string())
 }
 
 /// What paragraph style `style` resolves to when based on `based` (the Based On chosen in its
 /// dialog, which may not be its own yet): `based`'s chain with the style's own settings over it.
 fn style_over(
-    styles: &designcraft_doc::Styles,
+    styles: &snipedesign_doc::Styles,
     based: &str,
-    style: &designcraft_doc::ParagraphStyle,
-) -> (designcraft_doc::ParaProps, designcraft_doc::CharProps) {
-    styles.resolve_para(&designcraft_doc::ParaFormat {
+    style: &snipedesign_doc::ParagraphStyle,
+) -> (snipedesign_doc::ParaProps, snipedesign_doc::CharProps) {
+    styles.resolve_para(&snipedesign_doc::ParaFormat {
         style: based.into(),
         para: style.para.clone(),
         chars: style.chars.clone(),
@@ -4243,7 +4243,7 @@ fn style_over(
 /// the style's own values, or a new style's Based On.
 fn check_paragraph_style_justification(app: &DesignApp, d: &Dialog) -> Result<(), String> {
     // After Reset To Base the style starts from its Based On (the one chosen here, if any).
-    let base_of = |st: &designcraft_engine::DocState| {
+    let base_of = |st: &snipedesign_engine::DocState| {
         let chosen = d.s("basedOn");
         if chosen.is_empty() { st.doc.styles.para(&d.s("name")).and_then(|s| s.based_on.clone()).unwrap_or_default() } else { chosen }
     };
@@ -4305,7 +4305,7 @@ fn confirm_paragraph_style_options(app: &mut DesignApp, d: &mut Dialog) -> Resul
     let next = d.fields.get("nextStyle").cloned();
     let (r, style) = if d.b("new") {
         let mut params = json!({"name": if rename.is_empty() { "Paragraph Style 1" } else { rename.as_str() }, "para": para, "chars": chars});
-        if !based.is_empty() && based != designcraft_doc::NO_PARA_STYLE {
+        if !based.is_empty() && based != snipedesign_doc::NO_PARA_STYLE {
             params["basedOn"] = json!(based);
         }
         if let Some(Value::String(n)) = &next {
@@ -4323,7 +4323,7 @@ fn confirm_paragraph_style_options(app: &mut DesignApp, d: &mut Dialog) -> Resul
             params["resetToBase"] = json!(true);
         }
         if !based.is_empty() {
-            params["basedOn"] = if based == designcraft_doc::NO_PARA_STYLE { Value::Null } else { json!(based) };
+            params["basedOn"] = if based == snipedesign_doc::NO_PARA_STYLE { Value::Null } else { json!(based) };
         }
         let renaming = !rename.is_empty() && rename != name;
         if renaming {
@@ -4409,7 +4409,7 @@ fn style_options_preview(app: &mut DesignApp, d: &mut Dialog) {
     fill_style_preview_fields(&mut params, d, paragraph);
     if let Some(based) = d.fields.get("basedOn") {
         params["basedOn"] = match based.as_str() {
-            Some(designcraft_doc::NO_PARA_STYLE | designcraft_doc::NO_CHAR_STYLE) => Value::Null,
+            Some(snipedesign_doc::NO_PARA_STYLE | snipedesign_doc::NO_CHAR_STYLE) => Value::Null,
             _ => based.clone(),
         };
     }
@@ -4439,21 +4439,21 @@ fn style_options_preview(app: &mut DesignApp, d: &mut Dialog) {
 
 /// Show what the style changes from its parent, including edits waiting for OK. Fully captured
 /// styles contain every default, so comparing resolved values keeps the summary readable.
-fn paragraph_style_summary(lang: &str, d: &Dialog, style: &designcraft_doc::ParagraphStyle, styles: &designcraft_doc::Styles) -> String {
-    let based = d.fields.get("basedOn").and_then(Value::as_str).or(style.based_on.as_deref()).unwrap_or(designcraft_doc::NO_PARA_STYLE);
+fn paragraph_style_summary(lang: &str, d: &Dialog, style: &snipedesign_doc::ParagraphStyle, styles: &snipedesign_doc::Styles) -> String {
+    let based = d.fields.get("basedOn").and_then(Value::as_str).or(style.based_on.as_deref()).unwrap_or(snipedesign_doc::NO_PARA_STYLE);
     let (base_para, base_chars) = styles.resolve_para_style(based);
     let (mut para, mut chars) = (base_para.clone(), base_chars.clone());
     para.apply(&style.para);
     chars.apply(&style.chars);
     for (key, value) in &d.fields {
         if let Some(key) = key.strip_prefix("c.") {
-            let mut delta = designcraft_doc::CharAttrs::default();
+            let mut delta = snipedesign_doc::CharAttrs::default();
             if delta.set_json(key, value).is_ok() {
                 chars.apply(&delta);
             }
         } else if let Some(key) = key.strip_prefix("p.") {
             let (key, value) = key.split_once('.').map_or((key, value.clone()), |(attr, field)| (attr, json!({field:value})));
-            let mut delta = designcraft_doc::ParaAttrs::default();
+            let mut delta = snipedesign_doc::ParaAttrs::default();
             if delta.set_json_over(key, &value, &para).is_ok() {
                 para.apply(&delta);
             }
@@ -4504,7 +4504,7 @@ const NUMBER_STYLES: [(&str, &str); 9] = [
 /// What the Bullets and Numbering section offers besides the paragraph's attributes: the
 /// document's character styles, the font families for the bullet, the fonts, and the scope those
 /// families were read in.
-pub(crate) fn list_parts(app: &DesignApp) -> (Vec<String>, Vec<String>, designcraft_fonts::ScopedFonts<'static>, u32) {
+pub(crate) fn list_parts(app: &DesignApp) -> (Vec<String>, Vec<String>, snipedesign_fonts::ScopedFonts<'static>, u32) {
     let styles = app.session.active().map(|s| s.doc.styles.character.iter().map(|c| c.name.clone()).collect()).unwrap_or_default();
     let families = crate::panels::font_menu(app).into_iter().map(|f| f.family).collect();
     (styles, families, crate::panels::fonts(app), crate::panels::font_scope(app))
@@ -4534,7 +4534,7 @@ fn default_units_of(d: &Dialog) -> Result<Option<Value>, String> {
 }
 
 /// "Paragraph Style n" / "Character Style n": the first name no style has.
-fn next_style_name(styles: &designcraft_doc::Styles, para: bool) -> String {
+fn next_style_name(styles: &snipedesign_doc::Styles, para: bool) -> String {
     let (base, count) = if para { ("Paragraph Style", styles.paragraph.len()) } else { ("Character Style", styles.character.len()) };
     let taken = |n: &str| if para { styles.para(n).is_some() } else { styles.char_style(n).is_some() };
     // Among count + 1 numbers at least one is free.
@@ -4544,7 +4544,7 @@ fn next_style_name(styles: &designcraft_doc::Styles, para: bool) -> String {
 /// Paragraph or Character Style Options for an existing style (a double-click on it in the styles
 /// panel, or Edit in its menu). [None] and [No Paragraph Style] have no options.
 pub fn open_style_options(app: &mut DesignApp, para: bool, name: &str) {
-    if name == if para { designcraft_doc::NO_PARA_STYLE } else { designcraft_doc::NO_CHAR_STYLE } {
+    if name == if para { snipedesign_doc::NO_PARA_STYLE } else { snipedesign_doc::NO_CHAR_STYLE } {
         return;
     }
     let id = if para { "paragraphStyleOptions" } else { "characterStyleOptions" };
@@ -4557,7 +4557,7 @@ pub fn open_new_style(app: &mut DesignApp, para: bool) {
     let Some(st) = app.session.active() else { return };
     let name = next_style_name(&st.doc.styles, para);
     let has_text = st.selection.text.is_some();
-    let (bp, bc) = st.doc.styles.resolve_para_style(designcraft_doc::NO_PARA_STYLE);
+    let (bp, bc) = st.doc.styles.resolve_para_style(snipedesign_doc::NO_PARA_STYLE);
     let id = if para { "paragraphStyleOptions" } else { "characterStyleOptions" };
     let mut fields = json!({"new": true, "rename": name});
     // New Paragraph Style with text selected starts from it, as InDesign's: Based On [No Paragraph
@@ -4803,8 +4803,8 @@ fn rule_edits(d: &Dialog, prefix: &str) -> Map<String, Value> {
 }
 
 /// The built-in stroke types a paragraph rule can have (Paragraph Rules › Type).
-fn rule_types() -> Vec<designcraft_doc::StrokeType> {
-    use designcraft_doc::StrokeType as T;
+fn rule_types() -> Vec<snipedesign_doc::StrokeType> {
+    use snipedesign_doc::StrokeType as T;
     vec![
         T::Solid,
         T::ThickThick,
@@ -4824,16 +4824,16 @@ fn rule_types() -> Vec<designcraft_doc::StrokeType> {
 pub(super) const CUSTOM_MARKS: &str = "custom";
 
 /// Custom marks in the Footnote Options dialog's fields, in order, the ones without text left
-/// out, each cut to [`MAX_MARK_CHARS`](designcraft_doc::MAX_MARK_CHARS) characters: the command
+/// out, each cut to [`MAX_MARK_CHARS`](snipedesign_doc::MAX_MARK_CHARS) characters: the command
 /// takes no more, and the dialog has closed by then.
-pub(super) fn dialog_marks(d: &Dialog) -> Vec<designcraft_doc::NoteMark> {
-    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, designcraft_doc::MAX_CUSTOM_MARKS as f64) as usize;
+pub(super) fn dialog_marks(d: &Dialog) -> Vec<snipedesign_doc::NoteMark> {
+    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, snipedesign_doc::MAX_CUSTOM_MARKS as f64) as usize;
     (0..n)
         .map(|i| {
             let style = d.s(&format!("mark.{i}.charStyle"));
-            designcraft_doc::NoteMark {
-                text: d.s(&format!("mark.{i}.text")).chars().take(designcraft_doc::MAX_MARK_CHARS).collect(),
-                char_style: if style.is_empty() { designcraft_doc::NO_CHAR_STYLE.into() } else { style },
+            snipedesign_doc::NoteMark {
+                text: d.s(&format!("mark.{i}.text")).chars().take(snipedesign_doc::MAX_MARK_CHARS).collect(),
+                char_style: if style.is_empty() { snipedesign_doc::NO_CHAR_STYLE.into() } else { style },
             }
         })
         .filter(|m| !m.text.is_empty())
@@ -4843,7 +4843,7 @@ pub(super) fn dialog_marks(d: &Dialog) -> Vec<designcraft_doc::NoteMark> {
 /// The first footnotes' marks as they will read: from Start At, counting on as the footnotes do.
 pub(super) fn marks_preview(d: &Dialog) -> Vec<String> {
     let after = serde_json::from_value(json!(d.s("marksAfter"))).unwrap_or_default();
-    let marks = designcraft_doc::CustomMarks { marks: dialog_marks(d), after };
+    let marks = snipedesign_doc::CustomMarks { marks: dialog_marks(d), after };
     let start = d.n("startAt").unwrap_or(1.0).max(0.0) as u32;
     (0..8u32).filter_map(|k| marks.mark(start.saturating_add(k)).map(|(m, _)| m)).collect()
 }
@@ -4852,36 +4852,36 @@ pub(super) fn marks_preview(d: &Dialog) -> Vec<String> {
 /// show and save with none of their own: on the page they already have none, and
 /// `footnote.options` refuses such a style once the marks change, after the dialog has closed.
 pub(super) fn drop_unusable_mark_styles(app: &DesignApp, d: &mut Dialog) {
-    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, designcraft_doc::MAX_CUSTOM_MARKS as f64) as usize;
+    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, snipedesign_doc::MAX_CUSTOM_MARKS as f64) as usize;
     let Some(doc) = app.session.active().map(|st| &st.doc) else { return };
     for i in 0..n {
         let key = format!("mark.{i}.charStyle");
         let style = d.s(&key);
-        if style.is_empty() || style == designcraft_doc::NO_CHAR_STYLE {
+        if style.is_empty() || style == snipedesign_doc::NO_CHAR_STYLE {
             continue;
         }
-        if style.chars().count() > designcraft_doc::MAX_MARK_STYLE_CHARS || doc.styles.char_style(&style).is_none() {
-            d.fields.insert(key, json!(designcraft_doc::NO_CHAR_STYLE));
+        if style.chars().count() > snipedesign_doc::MAX_MARK_STYLE_CHARS || doc.styles.char_style(&style).is_none() {
+            d.fields.insert(key, json!(snipedesign_doc::NO_CHAR_STYLE));
         }
     }
 }
 
 /// Footnote Options › Custom › Add Mark: an empty row at the end (at most [`MAX_CUSTOM_MARKS`]).
 ///
-/// [`MAX_CUSTOM_MARKS`]: designcraft_doc::MAX_CUSTOM_MARKS
+/// [`MAX_CUSTOM_MARKS`]: snipedesign_doc::MAX_CUSTOM_MARKS
 pub(super) fn add_mark_row(d: &mut Dialog) {
-    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, designcraft_doc::MAX_CUSTOM_MARKS as f64) as usize;
-    if n >= designcraft_doc::MAX_CUSTOM_MARKS {
+    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, snipedesign_doc::MAX_CUSTOM_MARKS as f64) as usize;
+    if n >= snipedesign_doc::MAX_CUSTOM_MARKS {
         return;
     }
     d.fields.insert(format!("mark.{n}.text"), json!(""));
-    d.fields.insert(format!("mark.{n}.charStyle"), json!(designcraft_doc::NO_CHAR_STYLE));
+    d.fields.insert(format!("mark.{n}.charStyle"), json!(snipedesign_doc::NO_CHAR_STYLE));
     d.fields.insert("markCount".into(), json!(n + 1));
 }
 
 /// Footnote Options › Custom › −: row `r` goes and the later rows move up one.
 pub(super) fn remove_mark_row(d: &mut Dialog, r: usize) {
-    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, designcraft_doc::MAX_CUSTOM_MARKS as f64) as usize;
+    let n = d.n("markCount").unwrap_or(0.0).clamp(0.0, snipedesign_doc::MAX_CUSTOM_MARKS as f64) as usize;
     if r >= n {
         return;
     }
@@ -5053,11 +5053,11 @@ struct TocRow {
 }
 
 fn toc_separator_shown(s: &str) -> String {
-    designcraft_doc::story::toc_separator_notation(s)
+    snipedesign_doc::story::toc_separator_notation(s)
 }
 
 fn toc_separator_typed(s: &str) -> String {
-    designcraft_doc::story::toc_separator_text(s)
+    snipedesign_doc::story::toc_separator_text(s)
 }
 
 /// Appends the special-character `code` (such as `^y`) to the separator field's notation. A
@@ -5077,8 +5077,8 @@ fn toc_rows(d: &Dialog) -> Vec<TocRow> {
 pub fn open_toc(app: &mut DesignApp) {
     let Some(st) = app.session.active() else { return };
     let d = &st.doc;
-    let styles: Vec<&str> = d.styles.paragraph.iter().map(|p| p.name.as_str()).filter(|n| *n != designcraft_doc::NO_PARA_STYLE).collect();
-    let char_styles: Vec<&str> = d.styles.character.iter().map(|c| c.name.as_str()).filter(|n| *n != designcraft_doc::NO_CHAR_STYLE).collect();
+    let styles: Vec<&str> = d.styles.paragraph.iter().map(|p| p.name.as_str()).filter(|n| *n != snipedesign_doc::NO_PARA_STYLE).collect();
+    let char_styles: Vec<&str> = d.styles.character.iter().map(|c| c.name.as_str()).filter(|n| *n != snipedesign_doc::NO_CHAR_STYLE).collect();
     let toc = d.toc.as_ref().filter(|t| d.story(t.story).is_some());
     let rows: Vec<TocRow> = toc
         .map(|t| {
@@ -5089,8 +5089,8 @@ pub fn open_toc(app: &mut DesignApp) {
                     level: e.level,
                     entry_style: e.entry_style.clone().unwrap_or_default(),
                     page_number: match (t.page_numbers, e.page_number) {
-                        (false, _) | (_, designcraft_doc::TocPageNumber::None) => "none",
-                        (_, designcraft_doc::TocPageNumber::Before) => "before",
+                        (false, _) | (_, snipedesign_doc::TocPageNumber::None) => "none",
+                        (_, snipedesign_doc::TocPageNumber::Before) => "before",
                         _ => "after",
                     }
                     .into(),
@@ -5232,7 +5232,7 @@ const CORNERS: [(&str, &str); 4] = [("0", "Top Left:"), ("1", "Top Right:"), ("2
 /// The Corner Options dialog's fields from the first selected object's corners, once: each
 /// corner's size (in the ruler units) and shape, linked when all four are the same.
 fn seed_corner_options(app: &DesignApp, d: &mut Dialog) {
-    use designcraft_geom::corners::Corner;
+    use snipedesign_geom::corners::Corner;
     let Some(st) = app.session.active() else { return };
     d.unit = st.doc.settings.horizontal_units;
     if d.fields.contains_key("_seeded") {
@@ -5298,7 +5298,7 @@ fn link_corners(d: &mut Dialog) {
 /// selected object keeps its own). A size that does not parse, or a shape the dialog doesn't
 /// offer, is an error to show.
 fn corner_options_params(d: &Dialog) -> Result<Value, String> {
-    use designcraft_geom::corners::CornerShape;
+    use snipedesign_geom::corners::CornerShape;
     let edited = edited_corners(d);
     let mut corners = Vec::with_capacity(CORNERS.len());
     for ((k, _), edited) in CORNERS.iter().zip(edited) {
@@ -5416,25 +5416,25 @@ pub(crate) struct Picked {
 impl Picked {
     pub fn from_rgb(rgb: [f32; 3], hue: f32) -> Picked {
         let rgb = rgb.map(|v| v.clamp(0.0, 1.0));
-        let c = designcraft_color::Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] };
+        let c = snipedesign_color::Color::Rgb { r: rgb[0], g: rgb[1], b: rgb[2] };
         let mut hsb = c.to_hsb();
         if hsb[1] <= 1e-4 || hsb[2] <= 1e-4 {
             hsb[0] = hue;
         }
-        let l = designcraft_color::cms::lab::srgb_to_lab(rgb);
+        let l = snipedesign_color::cms::lab::srgb_to_lab(rgb);
         Picked { rgb, hsb, lab: [l.l, l.a, l.b] }
     }
 
     fn from_hsb(hsb: [f32; 3]) -> Picked {
         let hsb = [hsb[0].rem_euclid(360.0), hsb[1].clamp(0.0, 1.0), hsb[2].clamp(0.0, 1.0)];
-        let mut p = Picked::from_rgb(designcraft_color::Color::from_hsb(hsb[0], hsb[1], hsb[2]).to_rgb_uncalibrated(), hsb[0]);
+        let mut p = Picked::from_rgb(snipedesign_color::Color::from_hsb(hsb[0], hsb[1], hsb[2]).to_rgb_uncalibrated(), hsb[0]);
         p.hsb = hsb;
         p
     }
 
     fn from_lab(lab: [f32; 3], hue: f32) -> Picked {
         let lab = [lab[0].clamp(0.0, 100.0), lab[1].clamp(-128.0, 127.0), lab[2].clamp(-128.0, 127.0)];
-        let mut p = Picked::from_rgb(designcraft_color::cms::lab::lab_to_srgb(designcraft_color::cms::Lab::new(lab[0], lab[1], lab[2])), hue);
+        let mut p = Picked::from_rgb(snipedesign_color::cms::lab::lab_to_srgb(snipedesign_color::cms::Lab::new(lab[0], lab[1], lab[2])), hue);
         p.lab = lab;
         p
     }
@@ -5448,7 +5448,7 @@ impl Picked {
 /// The colour in the dialog's fields: `hex`, with the HSB hue and the Lab values kept while
 /// they round-trip (`_hsb`, `_lab`).
 fn picked_of(d: &Dialog) -> Picked {
-    let mut rgb = designcraft_color::Color::from_hex(&d.s("hex")).map_or([0.0; 3], |c| c.to_rgb_uncalibrated());
+    let mut rgb = snipedesign_color::Color::from_hex(&d.s("hex")).map_or([0.0; 3], |c| c.to_rgb_uncalibrated());
     if let Some(raw) = nums::<3>(d, "rgb") {
         let raw = raw.map(|x| (x / 255.0) as f32);
         if Picked::from_rgb(raw, 0.0).hex() == Picked::from_rgb(rgb, 0.0).hex() {
@@ -5477,8 +5477,8 @@ fn store_picked(d: &mut Dialog, p: &Picked) {
     d.fields.insert(
         "cmyk".into(),
         json!(
-            designcraft_color::Color::Rgb { r: p.rgb[0], g: p.rgb[1], b: p.rgb[2] }
-                .to_cmyk_managed(designcraft_color::cms::active_settings().intent)
+            snipedesign_color::Color::Rgb { r: p.rgb[0], g: p.rgb[1], b: p.rgb[2] }
+                .to_cmyk_managed(snipedesign_color::cms::active_settings().intent)
                 .map(|x| x * 100.0)
         ),
     );
